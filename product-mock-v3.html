@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tool Radar | System Terminal v3.0</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Geist:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #000000;
+            --surface: #050505;
+            --surface-alt: #0A0A0A;
+            --border: #1A1A1A;
+            --border-active: #FF5D22;
+            --accent: #FF5D22;
+            --accent-dim: rgba(255, 93, 34, 0.1);
+            --text-main: #FFFFFF;
+            --text-dim: #666666;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-sans: 'Geist', sans-serif;
+            --sidebar-width: 450px;
+        }
+
+        * { box-sizing: border-box; cursor: crosshair; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); }
+
+        body {
+            background-color: var(--bg);
+            background-image: linear-gradient(to right, #080808 1px, transparent 1px), linear-gradient(to bottom, #080808 1px, transparent 1px);
+            background-size: 40px 40px;
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            margin: 0; padding: 0;
+            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        /* --- TOP SYSTEM BAR --- */
+        nav {
+            height: 50px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; background: rgba(0,0,0,0.9); z-index: 100;
+        }
+        .sys-id { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 1px; }
+
+        /* --- UNIVERSAL COMMAND BAR --- */
+        .command-center {
+            padding: 30px 20px; border-bottom: 1px solid var(--border);
+            display: flex; flex-direction: column; align-items: center; background: #020202; gap: 20px;
+        }
+        .cmd-wrapper {
+            width: 100%; max-width: 900px; position: relative;
+            border: 1px solid var(--border); background: var(--surface-alt);
+        }
+        .cmd-prefix {
+            position: absolute; left: 16px; top: 14px;
+            font-family: var(--font-mono); font-size: 14px; color: var(--accent);
+        }
+        .cmd-input {
+            width: 100%; background: transparent; border: none;
+            padding: 14px 14px 14px 85px; color: #fff; font-size: 16px;
+            font-family: var(--font-mono); outline: none;
+        }
+
+        /* --- CALIBRATION PANEL (Expanded Filters) --- */
+        #calibrationPanel {
+            display: none; width: 100%; max-width: 900px; border: 1px solid var(--border);
+            background: #050505; padding: 24px; margin-top: 10px;
+        }
+
+        /* --- MAIN RADAR GRID --- */
+        main {
+            flex: 1; overflow-y: auto; display: grid;
+            grid-template-columns: repeat(12, 1fr); gap: 0;
+            background: var(--border);
+        }
+        .tool-card {
+            grid-column: span 4; background: var(--bg); padding: 28px;
+            border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+            transition: all 0.2s; position: relative; display: flex; flex-direction: column;
+        }
+        .tool-card:hover { background: var(--surface-alt); }
+        .tool-card.featured { grid-column: span 8; }
+        
+        .card-header { display: flex; justify-content: space-between; margin-bottom: 24px; }
+        .meta-tag { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); border: 1px solid var(--border); padding: 3px 8px; text-transform: uppercase; }
+        .meta-tag.active { color: var(--accent); border-color: var(--accent-dim); }
+
+        .tool-name { font-size: 24px; font-weight: 800; margin: 0 0 12px 0; letter-spacing: -0.04em; }
+        .tool-brief { font-size: 14px; color: var(--text-dim); line-height: 1.6; margin-bottom: 24px; flex-grow: 0; }
+        
+        /* NEW: TECHNICAL SPEC SHEET */
+        .spec-sheet {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+            margin-bottom: 24px; padding: 16px; background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+        }
+        .spec-item { display: flex; flex-direction: column; gap: 4px; }
+        .spec-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); text-transform: uppercase; }
+        .spec-value { font-family: var(--font-mono); font-size: 11px; color: var(--text-main); }
+
+        /* NEW: KEY CAPABILITIES */
+        .capabilities { margin-bottom: 24px; list-style: none; padding: 0; }
+        .cap-item { font-size: 12px; color: var(--text-main); margin-bottom: 8px; display: flex; align-items: flex-start; gap: 10px; }
+        .cap-item::before { content: "→"; color: var(--accent); font-family: var(--font-mono); }
+
+        /* --- SYSTEM INSPECTOR (SIDE PANEL) --- */
+        .inspector {
+            position: fixed; right: calc(-1 * var(--sidebar-width)); top: 0;
+            width: var(--sidebar-width); height: 100%;
+            background: var(--surface); border-left: 1px solid var(--border);
+            z-index: 200; transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex; flex-direction: column;
+        }
+        .inspector.open { right: 0; }
+
+        /* Decorative Corners */
+        .corner { position: absolute; width: 6px; height: 6px; border: 1px solid var(--accent); opacity: 0; transition: 0.2s; }
+        .tool-card:hover .corner { opacity: 1; }
+        .tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+        .br { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+        footer {
+            height: 30px; background: #000; border-top: 1px solid var(--border);
+            padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+            font-family: var(--font-mono); font-size: 10px; color: var(--text-dim);
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="sys-id">AI_TOOL_RADAR // SYSTEM_GRID_v3.0</div>
+        <div style="font-family: var(--font-mono); font-size: 10px; display: flex; gap: 20px;">
+            <span>[Uptime: 99.9%]</span>
+            <span>[Sync: OK]</span>
+        </div>
+    </nav>
+
+    <section class="command-center">
+        <div class="cmd-wrapper">
+            <div class="cmd-prefix">SYS.EXE></div>
+            <input type="text" class="cmd-input" placeholder="Search tools, ask assistant or paste URL..." id="mainInput">
+        </div>
+        
+        <div style="width: 100%; max-width: 900px; display: flex; gap: 12px; align-items: center;">
+            <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); white-space: nowrap;">QUICK_FILTERS ></span>
+            <button class="meta-tag active">ALL_ITEMS</button>
+            <button class="meta-tag">[AGENTS]</button>
+            <button class="meta-tag">[MODELS]</button>
+            <button class="meta-tag">[AUTOMATION]</button>
+            <button class="meta-tag" onclick="toggleCalibration()" style="color: var(--accent); border-color: var(--accent);">[ALL_PARAMETERS]</button>
+        </div>
+
+        <div id="calibrationPanel">
+            <!-- Same calibration content as v2 but optimized -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;">
+                <div>
+                    <span style="font-family: var(--font-mono); font-size: 10px; color: var(--accent); margin-bottom: 12px; display: block;">RESOURCE_TYPE</span>
+                    <div style="display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 12px;">
+                        <label><input type="checkbox" checked> [X] Tool</label>
+                        <label><input type="checkbox"> [ ] Model</label>
+                        <label><input type="checkbox"> [ ] API</label>
+                    </div>
+                </div>
+                <div>
+                    <span style="font-family: var(--font-mono); font-size: 10px; color: var(--accent); margin-bottom: 12px; display: block;">MAIN_CATEGORIES</span>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: var(--font-mono); font-size: 11px;">
+                        <label><input type="checkbox"> Agents</label>
+                        <label><input type="checkbox"> Automation</label>
+                        <label><input type="checkbox"> Text_Gen</label>
+                        <label><input type="checkbox"> Infra</label>
+                    </div>
+                </div>
+                <div>
+                    <span style="font-family: var(--font-mono); font-size: 10px; color: var(--accent); margin-bottom: 12px; display: block;">SYSTEM_FLAGS</span>
+                    <div style="display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 12px;">
+                        <label style="color: #FACC15;"><input type="checkbox"> NEEDS_REVIEW</label>
+                        <label><input type="checkbox"> OPEN_SOURCE</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main id="grid">
+        <!-- TOOL CARD 1: FEATURED -->
+        <div class="tool-card featured" onclick="toggleInspector('AutoGen')">
+            <div class="corner tl"></div><div class="corner br"></div>
+            <div class="card-header">
+                <span class="meta-tag active">AGENT_FRAMEWORK</span>
+                <span class="meta-tag">MOD_DATE: 2026-02-20</span>
+            </div>
+            
+            <div style="display: flex; gap: 40px;">
+                <div style="flex: 1;">
+                    <h2 class="tool-name">Microsoft AutoGen</h2>
+                    <p class="tool-brief">Next-generation framework for multi-agent systems. Orchestrate collaborative LLM agents to solve complex, multi-step engineering tasks autonomously.</p>
+                    
+                    <ul class="capabilities">
+                        <li class="cap-item">Conversational multi-agent patterns</li>
+                        <li class="cap-item">Customizable agent personas and toolsets</li>
+                        <li class="cap-item">Seamless human-in-the-loop integration</li>
+                    </ul>
+                </div>
+                
+                <div style="width: 200px;">
+                    <div class="spec-sheet">
+                        <div class="spec-item">
+                            <span class="spec-label">Tech_Level</span>
+                            <span class="spec-value">DEVELOPER</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">Pricing</span>
+                            <span class="spec-value">OSS (MIT)</span>
+                        </div>
+                        <div class="spec-item" style="grid-column: span 2;">
+                            <span class="spec-label">Primary_Stack</span>
+                            <span class="spec-value">Python, OpenAI, Docker</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <span class="meta-tag">#multi-agent</span>
+                        <span class="meta-tag">#orchestration</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOOL CARD 2 -->
+        <div class="tool-card" onclick="toggleInspector('Firecrawl')">
+            <div class="corner tl"></div><div class="corner br"></div>
+            <div class="card-header">
+                <span class="meta-tag">DATA_INGESTION</span>
+                <span class="meta-tag">ID: 9929</span>
+            </div>
+            <h2 class="tool-name">Firecrawl</h2>
+            <p class="tool-brief">Specialized engine to crawl and convert websites into LLM-ready Markdown while bypassing bot protections.</p>
+            
+            <div class="spec-sheet">
+                <div class="spec-item">
+                    <span class="spec-label">Level</span>
+                    <span class="spec-value">DEV</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">Model</span>
+                    <span class="spec-value">API / PAID</span>
+                </div>
+            </div>
+
+            <ul class="capabilities">
+                <li class="cap-item">JS Rendering & Proxy rotation</li>
+                <li class="cap-item">Automatic Markdown cleaning</li>
+            </ul>
+        </div>
+
+        <!-- TOOL CARD 3 -->
+        <div class="tool-card" onclick="toggleInspector('v0.dev')">
+            <div class="corner tl"></div><div class="corner br"></div>
+            <div class="card-header">
+                <span class="meta-tag active">UI_GENERATION</span>
+                <span class="meta-tag">ID: 9932</span>
+            </div>
+            <h2 class="tool-name">v0.dev</h2>
+            <p class="tool-brief">Generative user interface system powered by AI to build components using React and Tailwind CSS.</p>
+            
+            <div class="spec-sheet">
+                <div class="spec-item">
+                    <span class="spec-label">Level</span>
+                    <span class="spec-value">NO-CODE</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">Model</span>
+                    <span class="spec-value">FREEMIUM</span>
+                </div>
+            </div>
+
+            <ul class="capabilities">
+                <li class="cap-item">Copy-paste React/Tailwind code</li>
+                <li class="cap-item">Versioned iterative design</li>
+            </ul>
+        </div>
+    </main>
+
+    <aside class="inspector" id="inspector">
+        <!-- Inspector Content (same as v2 but refined) -->
+        <div style="padding: 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+            <div class="sys-id">SYSTEM_INSPECTOR_v3</div>
+            <button onclick="toggleInspector()" style="background: transparent; border: none; color: #fff; cursor: pointer;">[ESC]</button>
+        </div>
+        <div style="padding: 32px;">
+            <span style="font-family: var(--font-mono); font-size: 10px; color: var(--accent); margin-bottom: 24px; display: block;">METADATA_ANALYSIS</span>
+            <h1 id="tool-name-insp" style="font-size: 38px; font-weight: 800; margin: 0 0 20px 0;">AutoGen</h1>
+            
+            <div style="background: var(--surface-alt); border: 1px solid var(--border); padding: 20px; margin-bottom: 32px;">
+                <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); display: block; margin-bottom: 8px;">INTERNAL_CONFIDENCE_SCORE</span>
+                <div style="font-size: 24px; font-family: var(--font-mono); color: var(--accent);">0.9824</div>
+            </div>
+
+            <p style="color: var(--text-dim); line-height: 1.7; margin-bottom: 40px;">Detailed report on the tool capabilities and technical requirements. This section will contain the long_description extracted by the LLM pipeline.</p>
+            
+            <a href="#" class="btn-solid" style="background: var(--accent); color: #000; padding: 14px; text-decoration: none; text-align: center; display: block; font-family: var(--font-mono); font-weight: 800;">VISIT_CANONICAL_SOURCE</a>
+        </div>
+    </aside>
+
+    <footer>
+        <div style="display: flex; gap: 20px;">
+            <span>[DB_SYNC: ACTIVE]</span>
+            <span>[LLM: CLAUDE_3_5]</span>
+        </div>
+        <div>GRID_DENSITY: HIGH // TOTAL_ARCHIVED: 154 // SYSTEM_OK</div>
+    </footer>
+
+    <script>
+        function toggleCalibration() {
+            const panel = document.getElementById('calibrationPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+        function toggleInspector(name) {
+            const insp = document.getElementById('inspector');
+            if (name) {
+                document.getElementById('tool-name-insp').innerText = name;
+                insp.classList.add('open');
+            } else {
+                insp.classList.remove('open');
+            }
+        }
+    </script>
+</body>
+</html>
