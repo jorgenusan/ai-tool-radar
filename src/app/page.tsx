@@ -1,11 +1,16 @@
+"use client";
+
+import { useState } from "react";
 import { CommandCenter } from "@/components/ui/command-center";
 import { ToolCard } from "@/components/ui/tool-card";
+import { SystemInspector } from "@/components/ui/system-inspector";
 
 const MOCK_TOOLS = [
   {
     id: "TR-8829-VERCEL",
     name: "Vercel AI SDK",
     short_description: "The definitive library for building AI-powered user interfaces with React, Svelte, and Vue. It supports streaming responses, tool calling, and structured outputs.",
+    long_description: "The Vercel AI SDK is a unified library that simplifies the integration of LLMs into your applications. It provides a consistent interface for major providers like OpenAI, Anthropic, and Google, while handling the complexities of edge-ready streaming, state management, and structured data generation automatically.",
     main_categories: ["FRAMEWORK", "REACT"],
     technical_level: "DEVELOPER",
     business_model: "OSS (MIT)",
@@ -16,11 +21,15 @@ const MOCK_TOOLS = [
       "Built-in chat persistence hooks"
     ],
     isFeatured: true,
+    canonical_url: "https://sdk.vercel.ai/",
+    confidence_score: "0.9824",
+    review_status: "APPROVED",
   },
   {
     id: "TR-8830-FIRECRAWL",
     name: "Firecrawl",
     short_description: "Turn any website into clean, LLM-ready Markdown while bypassing sophisticated bot protections automatically.",
+    long_description: "Firecrawl is a specialized API that handles the entire scraping lifecycle for AI applications. It manages headless browsers, proxy rotation, and complex DOM traversals to deliver perfectly formatted Markdown that can be fed directly into your RAG pipelines or LLM context windows.",
     main_categories: ["SCRAPING", "DATA"],
     technical_level: "DEV",
     business_model: "PAID / API",
@@ -30,6 +39,8 @@ const MOCK_TOOLS = [
       "Sophisticated proxy rotation",
       "Structured data extraction"
     ],
+    canonical_url: "https://www.firecrawl.dev/",
+    confidence_score: "0.8542",
   },
   {
     id: "TR-8832-BOLT",
@@ -44,6 +55,9 @@ const MOCK_TOOLS = [
       "AI-driven scaffolding",
       "Zero-setup dev environments"
     ],
+    canonical_url: "https://bolt.new/",
+    confidence_score: "0.6210",
+    review_status: "PENDING_REVIEW",
   },
   {
     id: "TR-8833-SUPABASE",
@@ -58,6 +72,8 @@ const MOCK_TOOLS = [
       "Semantic search with SQL",
       "Real-time RAG applications"
     ],
+    canonical_url: "https://supabase.com/vector",
+    confidence_score: "0.9412",
   },
   {
     id: "TR-8834-AUTOGEN",
@@ -72,10 +88,14 @@ const MOCK_TOOLS = [
       "Customizable agent personas",
       "Human-in-the-loop orchestration"
     ],
+    canonical_url: "https://microsoft.github.io/autogen/",
+    confidence_score: "0.9811",
   },
 ];
 
 export default function Home() {
+  const [selectedTool, setSelectedTool] = useState<any | null>(null);
+
   return (
     <div className="container mx-auto max-width-[1400px]">
       <CommandCenter />
@@ -83,7 +103,11 @@ export default function Home() {
       {/* TOOL GRID */}
       <section className="grid grid-cols-12 border-l border-t border-border-main md:mx-6">
         {MOCK_TOOLS.map((tool) => (
-          <ToolCard key={tool.id} {...tool} />
+          <ToolCard 
+            key={tool.id} 
+            {...tool} 
+            onClick={() => setSelectedTool(tool)}
+          />
         ))}
       </section>
 
@@ -93,6 +117,11 @@ export default function Home() {
           RADAR_ACTIVE // TOTAL_RECORDS: {MOCK_TOOLS.length} // GRID_SYNC_OK
         </div>
       </div>
+
+      <SystemInspector 
+        tool={selectedTool} 
+        onClose={() => setSelectedTool(null)} 
+      />
     </div>
   );
 }
