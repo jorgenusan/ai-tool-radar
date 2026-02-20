@@ -8,18 +8,61 @@ import { cn } from "@/lib/utils";
 
 export function CommandCenter() {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [isIngesting, setIsIngesting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const handleIngest = async () => {
+    if (!inputValue.startsWith("http")) return;
+
+    setIsIngesting(true);
+    setStatusMessage("INITIALIZING_INGESTION_SEQUENCE...");
+
+    try {
+      const response = await fetch(process.env.NEXT_PUBLIC_N8N_INGESTION_WEBHOOK_URL || "", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: inputValue }),
+      });
+
+      if (response.ok) {
+        setStatusMessage("INGESTION_SUCCESS // SIGNAL_SENT_TO_N8N");
+        setInputValue("");
+      } else {
+        setStatusMessage("INGESTION_ERROR // HTTP_STATUS_" + response.status);
+      }
+    } catch (error) {
+      setStatusMessage("INGESTION_ERROR // CONNECTION_FAILED");
+    } finally {
+      setIsIngesting(false);
+      setTimeout(() => setStatusMessage(null), 5000);
+    }
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handleIngest();
+    }
+  };
 
   return (
     <section className="mx-auto flex w-full max-w-[900px] flex-col items-center gap-6 px-6 py-12">
       {/* UNIVERSAL INPUT */}
-      <div className="group relative w-full border border-border-main bg-surface-alt transition-colors focus-within:border-accent">
+      <div className={cn(
+        "group relative w-full border border-border-main bg-surface-alt transition-colors",
+        isIngesting ? "border-accent shadow-[0_0_20px_rgba(255,93,34,0.1)]" : "focus-within:border-accent"
+      )}>
         <div className="absolute left-4 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-accent">
-          SYS.EXE&gt;
+          {isIngesting ? "BUSY>" : "SYS.EXE>"}
         </div>
         <input
           type="text"
-          placeholder="PASTE_URL, ASK_OR_FILTER..."
-          className="w-full bg-transparent px-20 py-4 font-mono text-base text-foreground outline-none placeholder:text-text-dim"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={onKeyDown}
+          disabled={isIngesting}
+          placeholder={isIngesting ? "SCANNING_SOURCE..." : "PASTE_URL, ASK_OR_FILTER..."}
+          className="w-full bg-transparent px-20 py-4 font-mono text-base text-foreground outline-none placeholder:text-text-dim disabled:opacity-50"
         />
         <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2 font-mono text-[10px] text-text-dim">
           <kbd className="border border-border-main px-1">CTRL</kbd>
@@ -27,9 +70,19 @@ export function CommandCenter() {
           <kbd className="border border-border-main px-1">K</kbd>
         </div>
         
-        {/* SCAN LINE ANIMATION (FOCUSED) */}
-        <div className="pointer-events-none absolute top-0 left-0 h-[1px] w-full scale-x-0 bg-accent/40 transition-transform duration-500 group-focus-within:animate-[scan_3s_linear_infinite] group-focus-within:scale-x-100" />
+        {/* SCAN LINE ANIMATION (FOCUSED OR INGESTING) */}
+        <div className={cn(
+          "pointer-events-none absolute top-0 left-0 h-[1px] w-full bg-accent/40 transition-transform duration-500",
+          (isIngesting || inputValue.length > 0) ? "animate-[scan_3s_linear_infinite] scale-x-100" : "scale-x-0 group-focus-within:scale-x-100"
+        )} />
       </div>
+
+      {/* STATUS FEEDBACK MESSAGE */}
+      {statusMessage && (
+        <div className="w-full font-mono text-[10px] text-accent animate-in fade-in slide-in-from-left-2">
+          {statusMessage}
+        </div>
+      )}
 
       {/* PARAMETER RAIL */}
       <div className="flex w-full items-center gap-3 overflow-x-auto pb-2 scrollbar-none">

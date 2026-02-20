@@ -70,5 +70,12 @@ The interface is a **mission-critical engineering tool**. It rejects the "Apple/
 2. **Scan Effects:** Subtle 1px horizontal lines moving across focused inputs.
 3. **No Decorative Motion:** No slow fades or bounces. Only 200ms functional transitions.
 
+## 6. Intelligent Search Standard (Hybrid/RAG)
+To ensure high-quality recommendations, the system uses **Hybrid Search**:
+1. **Semantic Layer:** Every tool must have a corresponding embedding in the `tool_embeddings` table. 
+2. **Context Construction:** n8n generates `embedded_text` by concatenating `name`, `main_categories`, `short_description`, and `use_cases`.
+3. **Query Flow:** User Question -> n8n (Embedding) -> Supabase (Vector Similarity + Metadata Filter) -> Frontend (Shortlist).
+4. **Agent Intelligence:** The AI Assistant must justify its recommendations based on the semantic match found in the vector layer.
+
 ---
 *This manifesto takes absolute precedence over any default library styles.*
