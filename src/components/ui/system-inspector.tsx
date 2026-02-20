@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X, ExternalLink, Shield, Code, Database, Info, Activity } from "lucide-react";
+import { X, ExternalLink, Activity } from "lucide-react";
+import { 
+  Sheet, 
+  SheetContent, 
+  SheetHeader, 
+  SheetTitle,
+  SheetDescription 
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 
 interface SystemInspectorProps {
   tool: any | null;
@@ -9,49 +16,26 @@ interface SystemInspectorProps {
 }
 
 export function SystemInspector({ tool, onClose }: SystemInspectorProps) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    if (tool) {
-      setIsOpen(true);
-    } else {
-      setIsOpen(false);
-    }
-  }, [tool]);
-
   if (!tool) return null;
 
   return (
-    <>
-      {/* OVERLAY */}
-      <div 
-        className={`fixed inset-0 z-[60] bg-black/40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-        onClick={() => {
-          setIsOpen(false);
-          setTimeout(onClose, 300);
-        }}
-      />
-      
-      {/* SIDE PANEL */}
-      <aside 
-        className={`fixed right-0 top-0 z-[70] h-full w-full border-l border-border-main bg-surface transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:w-[450px] ${
-          isOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
+    <Sheet open={!!tool} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent 
+        side="right" 
+        className="w-full sm:max-w-[450px] p-0 border-l border-border-main bg-surface flex flex-col gap-0 rounded-none overflow-hidden"
+        showCloseButton={false}
       >
-        <div className="flex h-14 items-center justify-between border-b border-border-main px-6">
-          <div className="font-mono text-[10px] tracking-widest text-accent uppercase">
+        <SheetHeader className="h-14 flex flex-row items-center justify-between border-b border-border-main px-6 py-0 space-y-0 shrink-0">
+          <SheetTitle className="font-mono text-[10px] tracking-widest text-accent uppercase font-normal">
             SYSTEM_INSPECTOR_v3 // ANALYSIS_MODE
-          </div>
+          </SheetTitle>
           <button 
-            onClick={() => {
-              setIsOpen(false);
-              setTimeout(onClose, 300);
-            }}
+            onClick={onClose}
             className="flex items-center gap-2 font-mono text-[10px] text-text-dim hover:text-white transition-colors"
           >
             [ESC] <X className="h-4 w-4" />
           </button>
-        </div>
+        </SheetHeader>
 
         <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
           <section className="mb-12">
@@ -71,9 +55,9 @@ export function SystemInspector({ tool, onClose }: SystemInspectorProps) {
               </div>
             </div>
 
-            <p className="text-base leading-relaxed text-text-dim">
+            <SheetDescription className="text-base leading-relaxed text-text-dim">
               {tool.long_description || tool.short_description}
-            </p>
+            </SheetDescription>
           </section>
 
           <section className="mb-12">
@@ -84,7 +68,7 @@ export function SystemInspector({ tool, onClose }: SystemInspectorProps) {
               <div className="flex flex-col gap-1">
                 <span className="font-mono text-[9px] text-text-dim uppercase">Resource_Type</span>
                 <span className="font-mono text-sm text-foreground uppercase">
-                  {tool.main_categories?.[0] || "GENERAL_TOOL"}
+                  {tool.resource_type || "GENERAL_TOOL"}
                 </span>
               </div>
               <div className="flex flex-col gap-1">
@@ -107,22 +91,29 @@ export function SystemInspector({ tool, onClose }: SystemInspectorProps) {
               ACTIONS_AND_UPSTREAM
             </span>
             <div className="flex flex-col gap-4">
-              <a 
-                href={tool.canonical_url || "#"} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 bg-accent py-4 font-mono text-sm font-black uppercase text-black transition-opacity hover:opacity-90"
+              <Button 
+                asChild
+                className="w-full h-14 font-mono text-sm font-black uppercase text-black"
               >
-                VISIT_CANONICAL_SOURCE <ExternalLink className="h-4 w-4" />
-              </a>
-              <button className="flex w-full items-center justify-center gap-2 border border-border-main py-4 font-mono text-sm font-black uppercase text-white transition-colors hover:border-accent hover:text-accent">
+                <a 
+                  href={tool.canonical_url || "#"} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                  VISIT_CANONICAL_SOURCE <ExternalLink className="h-4 w-4" />
+                </a>
+              </Button>
+              <Button 
+                variant="outline"
+                className="w-full h-14 font-mono text-sm font-black uppercase border-border-main hover:border-accent hover:text-accent"
+              >
                 EDIT_METADATA_STREAM
-              </button>
+              </Button>
             </div>
           </section>
         </div>
 
-        <div className="border-t border-border-main p-6 bg-black/40">
+        <div className="border-t border-border-main p-6 bg-black/40 shrink-0">
            <div className="flex items-center gap-4 font-mono text-[9px] text-text-dim">
               <div className="flex items-center gap-2">
                 <Activity className="h-3 w-3 text-accent" />
@@ -131,7 +122,7 @@ export function SystemInspector({ tool, onClose }: SystemInspectorProps) {
               <div>ID_TOKEN: {tool.id.slice(0, 12)}</div>
            </div>
         </div>
-      </aside>
+      </SheetContent>
 
       <style jsx>{`
         .custom-scrollbar::-webkit-scrollbar {
@@ -144,6 +135,6 @@ export function SystemInspector({ tool, onClose }: SystemInspectorProps) {
           background: var(--border);
         }
       `}</style>
-    </>
+    </Sheet>
   );
 }

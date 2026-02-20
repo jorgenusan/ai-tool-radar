@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
   --background: #000000;
@@ -13,6 +16,20 @@
   --border: #1A1A1A;
   --border-hover: #2A2A2A;
   --border-active: #FF5D22;
+
+  /* shadcn variables mapping */
+  --primary: var(--accent);
+  --primary-foreground: #000000;
+  --secondary: #111111;
+  --secondary-foreground: #ffffff;
+  --muted: #111111;
+  --muted-foreground: #666666;
+  --popover: #050505;
+  --popover-foreground: #ffffff;
+  --card: #050505;
+  --card-foreground: #ffffff;
+  --input: #1A1A1A;
+  --ring: var(--accent);
 
   /* Force 0px radius globally */
   --radius: 0px;
@@ -34,6 +51,23 @@
 
   --radius-none: 0px;
   --radius-sm: 2px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 body {
@@ -63,5 +97,14 @@ body {
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
   }
 }
