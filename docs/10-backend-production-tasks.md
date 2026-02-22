@@ -177,7 +177,7 @@ Regla de trabajo:
 
 ### T21. `GET /v1/resources` (listado + filtros + paginación)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Filtros funcionales
   - Paginación estable
@@ -186,7 +186,7 @@ Regla de trabajo:
 
 ### T22. `GET /v1/resources/{id}` (detalle)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - `404` correcto si no existe
 - Commit sugerido:
@@ -194,7 +194,7 @@ Regla de trabajo:
 
 ### T23. `PATCH /v1/resources/{id}` (edición manual)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Persiste cambios
   - Trigger de DB marca `needs_reembed` cuando corresponda

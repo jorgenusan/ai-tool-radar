@@ -23,6 +23,29 @@ class CRUDResource:
         )
         return Resource(**response.data) if response.data else None
 
+    async def get_multi(
+        self,
+        db: AsyncClient,
+        *,
+        main_category: str | None = None,
+        business_model: str | None = None,
+        technical_level: str | None = None,
+        offset: int = 0,
+        limit: int = 20,
+    ) -> tuple[list[Resource], int]:
+        """List resources with basic filters and pagination."""
+        query = db.table(self.table_name).select("*", count="exact")
+        if main_category:
+            query = query.contains("main_categories", [main_category])
+        if business_model:
+            query = query.eq("business_model", business_model)
+        if technical_level:
+            query = query.eq("technical_level", technical_level)
+        query = query.order("created_at", desc=True).range(offset, offset + limit - 1)
+        response = await query.execute()
+        rows = response.data or []
+        return [Resource(**row) for row in rows], int(response.count or 0)
+
     async def get_by_normalized_name(
         self,
         db: AsyncClient,

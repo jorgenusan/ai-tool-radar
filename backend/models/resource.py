@@ -93,3 +93,11 @@ class ResourceSourceCreate(BaseModel):
     source_title: str | None = None
     is_primary: bool = False
 
+
+class ResourceListResponse(BaseModel):
+    """Paginated response for resource listings."""
+
+    items: list[Resource] = Field(default_factory=list)
+    total: int = 0
+    limit: int
+    offset: int
