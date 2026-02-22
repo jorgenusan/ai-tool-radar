@@ -298,7 +298,7 @@ Regla de trabajo:
 
 ### T33. Seguridad básica API
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - CORS (si aplica)
   - defaults seguros

@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     jina_timeout_seconds: float = 20.0
     jina_max_retries: int = 1
     cors_allow_origins: str = ""
+    app_env: str = "development"
+
+    def cors_origins_list(self) -> list[str]:
+        """Return configured CORS origins as a normalized list."""
+        origins = [origin.strip() for origin in self.cors_allow_origins.split(",")]
+        return [origin for origin in origins if origin]
 
 
 @lru_cache
