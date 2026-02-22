@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from supabase import AsyncClient
+
+from app.crud.tool_embedding import tool_embedding
+from app.models.embedding import EmbeddingUpsertResult, ToolEmbeddingUpsert
+from app.models.resource import Resource
+from app.providers.embeddings import EMBEDDING_DIMENSION, EmbeddingsProvider
+from app.utils.text_builder import build_embedded_text
+from app.utils.text_hash import sha256_text
+
+
+async def upsert_resource_embedding(
+    db: AsyncClient,
+    *,
+    resource: Resource,
+    embeddings_provider: EmbeddingsProvider,
+) -> EmbeddingUpsertResult:
+    """Generate and persist the embedding for a resource."""
+    try:
+        embedded_text = build_embedded_text(resource)
+        embedded_text_hash = sha256_text(embedded_text)
+        vector = await embeddings_provider.embed_text(embedded_text)
+
+        payload = ToolEmbeddingUpsert(
+            resource_id=resource.id,
+            embedding_model=embeddings_provider.model_name,
+            embedding_dim=EMBEDDING_DIMENSION,
+            embedded_text=embedded_text,
+            embedded_text_hash=embedded_text_hash,
+            embedding=vector,
+            indexed_at=datetime.now(UTC),
+        )
+        await tool_embedding.upsert(db, payload)
+        return EmbeddingUpsertResult(
+            ok=True,
+            embedding_model=embeddings_provider.model_name,
+            embedded_text_hash=embedded_text_hash,
+        )
+    except Exception as exc:
+        return EmbeddingUpsertResult(
+            ok=False,
+            embedding_model=embeddings_provider.model_name,
+            error_code="embedding_upsert_failed",
+            error_message=str(exc),
+        )
+

@@ -38,3 +38,18 @@ class HybridSearchResult(BaseModel):
     fallback_used: bool = False
     query_embedding_model: str | None = None
 
+
+class ChatRequest(BaseModel):
+    """Request payload for chat endpoint."""
+
+    query: str
+    filters: HybridSearchFilters | None = None
+    limit: int = 10
+
+
+class ChatResponse(BaseModel):
+    """Response payload for chat endpoint."""
+
+    answer: str
+    results: list[HybridSearchItem] = Field(default_factory=list)
+    fallback_used: bool = False
