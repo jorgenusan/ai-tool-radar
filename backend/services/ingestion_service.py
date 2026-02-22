@@ -96,7 +96,7 @@ async def run_ingestion(
     if result.is_duplicate and result.duplicate_of_name:
         existing_resource = await resource_crud.get_by_normalized_name(db, result.duplicate_of_name)
         if existing_resource:
-            await resource_source_crud.create(
+            await resource_source_crud.create_if_missing(
                 db,
                 ResourceSourceCreate(
                     resource_id=existing_resource.id,
@@ -154,7 +154,7 @@ async def run_ingestion(
         ),
     )
 
-    await resource_source_crud.create(
+    await resource_source_crud.create_if_missing(
         db,
         ResourceSourceCreate(
             resource_id=resource_row.id,

@@ -162,7 +162,7 @@ Regla de trabajo:
 
 ### T20. Dedupe e idempotencia v1
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Reglas por `canonical_url` / `normalized_name`
   - No duplicar `resource_sources`
