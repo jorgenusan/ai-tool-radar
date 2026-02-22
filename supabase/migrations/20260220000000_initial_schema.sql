@@ -1,6 +1,14 @@
 -- ============================================================
 -- AI Tool Radar - Initial Schema v1
 -- ============================================================
+--
+-- Terminologia:
+--   resource     = un recurso de IA catalogado (herramienta, modelo, paper, repo, etc.)
+--   resource_type = tipo del recurso (tool, model, api, framework, dataset, paper, newsletter, repo)
+--   agent tool   = funcion que el LLM puede invocar durante su razonamiento (termino de pydantic-ai)
+--                  No tiene relacion con esta tabla.
+-- ============================================================
+
 
 -- ============================================================
 -- EXTENSIONS
@@ -26,8 +34,8 @@ $$ language plpgsql;
 -- TABLES
 -- ============================================================
 
--- tools: entidad canonica de cada herramienta
-create table if not exists tools (
+-- resources: entidad canonica de cada recurso de IA catalogado
+create table if not exists resources (
   id                uuid         primary key default gen_random_uuid(),
   name              text         not null,
   normalized_name   text         not null unique,
@@ -76,10 +84,10 @@ create table if not exists tools (
   updated_at        timestamptz  not null default now()
 );
 
--- tool_sources: historial de fuentes donde se descubrio la tool
-create table if not exists tool_sources (
+-- resource_sources: historial de fuentes donde se descubrio el recurso
+create table if not exists resource_sources (
   id            uuid        primary key default gen_random_uuid(),
-  tool_id       uuid        not null references tools(id) on delete cascade,
+  resource_id   uuid        not null references resources(id) on delete cascade,
   source_url    text        not null,
   source_type   text        not null check (
                               source_type in ('manual','rss','x','newsletter','api')
@@ -87,14 +95,14 @@ create table if not exists tool_sources (
   source_title  text,
   discovered_at timestamptz not null default now(),
   is_primary    boolean     not null default false,
-  unique(tool_id, source_url)
+  unique(resource_id, source_url)
 );
 
 -- ingestions: auditoria de cada ejecucion del pipeline
 create table if not exists ingestions (
   id                uuid         primary key default gen_random_uuid(),
   input_url         text         not null,
-  tool_id           uuid         references tools(id) on delete set null,
+  resource_id       uuid         references resources(id) on delete set null,
   status            text         not null check (status in ('success','failed','partial')),
   error_code        text,
   error_message     text,
@@ -115,20 +123,20 @@ create table if not exists ingestions (
 -- INDEXES
 -- ============================================================
 
--- tools: arrays
-create index if not exists tools_main_categories_idx on tools using gin(main_categories);
-create index if not exists tools_subcategories_idx   on tools using gin(subcategories);
-create index if not exists tools_tags_idx            on tools using gin(tags);
+-- resources: arrays
+create index if not exists resources_main_categories_idx on resources using gin(main_categories);
+create index if not exists resources_subcategories_idx   on resources using gin(subcategories);
+create index if not exists resources_tags_idx            on resources using gin(tags);
 
--- tools: escalares
-create index if not exists tools_domain_idx          on tools(domain);
-create index if not exists tools_status_idx          on tools(status);
-create index if not exists tools_review_status_idx   on tools(review_status);
-create index if not exists tools_needs_review_idx    on tools(needs_review) where needs_review = true;
-create index if not exists tools_created_at_idx      on tools(created_at desc);
+-- resources: escalares
+create index if not exists resources_domain_idx          on resources(domain);
+create index if not exists resources_status_idx          on resources(status);
+create index if not exists resources_review_status_idx   on resources(review_status);
+create index if not exists resources_needs_review_idx    on resources(needs_review) where needs_review = true;
+create index if not exists resources_created_at_idx      on resources(created_at desc);
 
--- tools: full-text search
-create index if not exists tools_fts_idx on tools using gin(
+-- resources: full-text search
+create index if not exists resources_fts_idx on resources using gin(
   to_tsvector('english',
     name || ' ' ||
     short_description || ' ' ||
@@ -136,28 +144,28 @@ create index if not exists tools_fts_idx on tools using gin(
   )
 );
 
--- tools: vector (HNSW para cosine similarity)
+-- resources: vector (HNSW para cosine similarity)
 -- m=16, ef_construction=64 son valores seguros para volumen inicial
-create index if not exists tools_embedding_idx
-  on tools using hnsw (embedding extensions.vector_cosine_ops)
+create index if not exists resources_embedding_idx
+  on resources using hnsw (embedding extensions.vector_cosine_ops)
   with (m = 16, ef_construction = 64);
 
--- tool_sources
-create index if not exists tool_sources_tool_id_idx     on tool_sources(tool_id);
-create index if not exists tool_sources_source_type_idx on tool_sources(source_type);
+-- resource_sources
+create index if not exists resource_sources_resource_id_idx  on resource_sources(resource_id);
+create index if not exists resource_sources_source_type_idx  on resource_sources(source_type);
 
 -- ingestions
-create index if not exists ingestions_tool_id_idx    on ingestions(tool_id);
-create index if not exists ingestions_status_idx     on ingestions(status);
-create index if not exists ingestions_created_at_idx on ingestions(created_at desc);
+create index if not exists ingestions_resource_id_idx  on ingestions(resource_id);
+create index if not exists ingestions_status_idx       on ingestions(status);
+create index if not exists ingestions_created_at_idx   on ingestions(created_at desc);
 
 
 -- ============================================================
 -- TRIGGERS
 -- ============================================================
 
-create trigger tools_updated_at
-  before update on tools
+create trigger resources_updated_at
+  before update on resources
   for each row execute function update_updated_at();
 
 
@@ -165,10 +173,10 @@ create trigger tools_updated_at
 -- SEARCH FUNCTION
 -- ============================================================
 
--- Busqueda semantica sobre el catalogo de tools.
+-- Busqueda semantica sobre el catalogo de recursos.
 -- Combina similitud vectorial con filtros de metadata.
--- Llamada desde n8n (workflow search_assist) o directamente desde el frontend.
-create or replace function match_tools(
+-- Llamada desde el backend FastAPI (chat_service).
+create or replace function match_resources(
   query_embedding      extensions.vector(1536),
   match_count          int     default 10,
   filter_category      text    default null,   -- filtra por main_categories
@@ -190,21 +198,21 @@ as $$
 begin
   return query
   select
-    t.id,
-    t.name,
-    t.canonical_url,
-    t.short_description,
-    t.main_categories,
-    t.tags,
-    t.logo_url,
-    1 - (t.embedding <=> query_embedding) as similarity
-  from tools t
+    r.id,
+    r.name,
+    r.canonical_url,
+    r.short_description,
+    r.main_categories,
+    r.tags,
+    r.logo_url,
+    1 - (r.embedding <=> query_embedding) as similarity
+  from resources r
   where
-    t.embedding is not null
-    and (filter_status   is null or t.status = filter_status)
-    and (filter_category is null or t.main_categories @> array[filter_category])
-    and 1 - (t.embedding <=> query_embedding) > similarity_threshold
-  order by t.embedding <=> query_embedding
+    r.embedding is not null
+    and (filter_status   is null or r.status = filter_status)
+    and (filter_category is null or r.main_categories @> array[filter_category])
+    and 1 - (r.embedding <=> query_embedding) > similarity_threshold
+  order by r.embedding <=> query_embedding
   limit match_count;
 end;
 $$;
@@ -214,58 +222,58 @@ $$;
 -- ROW LEVEL SECURITY
 -- ============================================================
 
-alter table tools        enable row level security;
-alter table tool_sources enable row level security;
-alter table ingestions   enable row level security;
+alter table resources        enable row level security;
+alter table resource_sources enable row level security;
+alter table ingestions       enable row level security;
 
 -- ----------------------------------------------------------
--- tools
+-- resources
 -- Lectura publica (anon + authenticated).
--- Escritura solo service_role (n8n usa la service_role key).
+-- Escritura solo service_role (el backend usa la service_role key).
 -- ----------------------------------------------------------
-create policy "tools_select_public"
-  on tools for select
+create policy "resources_select_public"
+  on resources for select
   to anon, authenticated
   using (true);
 
-create policy "tools_insert_service"
-  on tools for insert
+create policy "resources_insert_service"
+  on resources for insert
   to service_role
   with check (true);
 
-create policy "tools_update_service"
-  on tools for update
+create policy "resources_update_service"
+  on resources for update
   to service_role
   using (true)
   with check (true);
 
-create policy "tools_delete_service"
-  on tools for delete
+create policy "resources_delete_service"
+  on resources for delete
   to service_role
   using (true);
 
 -- ----------------------------------------------------------
--- tool_sources
--- Misma politica que tools.
+-- resource_sources
+-- Misma politica que resources.
 -- ----------------------------------------------------------
-create policy "tool_sources_select_public"
-  on tool_sources for select
+create policy "resource_sources_select_public"
+  on resource_sources for select
   to anon, authenticated
   using (true);
 
-create policy "tool_sources_insert_service"
-  on tool_sources for insert
+create policy "resource_sources_insert_service"
+  on resource_sources for insert
   to service_role
   with check (true);
 
-create policy "tool_sources_update_service"
-  on tool_sources for update
+create policy "resource_sources_update_service"
+  on resource_sources for update
   to service_role
   using (true)
   with check (true);
 
-create policy "tool_sources_delete_service"
-  on tool_sources for delete
+create policy "resource_sources_delete_service"
+  on resource_sources for delete
   to service_role
   using (true);
 
