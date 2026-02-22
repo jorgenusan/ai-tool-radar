@@ -30,6 +30,7 @@ class CRUDResource:
         main_category: str | None = None,
         business_model: str | None = None,
         technical_level: str | None = None,
+        q: str | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[list[Resource], int]:
@@ -41,6 +42,8 @@ class CRUDResource:
             query = query.eq("business_model", business_model)
         if technical_level:
             query = query.eq("technical_level", technical_level)
+        if q:
+            query = query.text_search("fts", q)
         query = query.order("created_at", desc=True).range(offset, offset + limit - 1)
         response = await query.execute()
         rows = response.data or []

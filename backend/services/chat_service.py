@@ -21,11 +21,12 @@ async def run_chat(
         filters=request.filters,
         limit=request.limit,
     )
-    answer = (
-        "No matching resources were found."
-        if not search_result.items
-        else f"Found {len(search_result.items)} matching resources."
-    )
+    if not search_result.items:
+        answer = "No matching resources were found."
+    else:
+        top_names = ", ".join(item.name for item in search_result.items[:3])
+        source_hint = "text fallback" if search_result.fallback_used else "hybrid search"
+        answer = f"Top matches from {source_hint}: {top_names}."
     return ChatResponse(
         answer=answer,
         results=search_result.items,

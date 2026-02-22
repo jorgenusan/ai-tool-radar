@@ -207,7 +207,7 @@ Regla de trabajo:
 
 ### T24. Endurecer `search_service`
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Fallback controlado
   - Trazabilidad de fallback
@@ -219,7 +219,7 @@ Regla de trabajo:
 
 ### T25. Mejorar `chat_service`
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Respuesta con justificación breve basada en match semántico + filtros
 - Criterios de aceptación:
@@ -229,7 +229,7 @@ Regla de trabajo:
 
 ### T26. Cerrar contrato final de `POST /v1/chat`
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Payload request/response estable
   - Errores controlados
@@ -242,7 +242,7 @@ Regla de trabajo:
 
 ### T27. `backend/tests/conftest.py` + fixtures compartidos
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Nota:
   - Revisar siempre `conftest.py` antes de crear tests nuevos (regla del proyecto)
 - Criterios de aceptación:
@@ -252,7 +252,7 @@ Regla de trabajo:
 
 ### T28. Integration tests `/health` y `/chat`
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Status codes y payloads validados
 - Commit sugerido:
@@ -260,7 +260,7 @@ Regla de trabajo:
 
 ### T29. Integration tests `/ingest`
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Casos `success`, `partial_failed`, `failed`
 - Commit sugerido:
