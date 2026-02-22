@@ -134,7 +134,7 @@ Regla de trabajo:
 
 ### T18. `ingestion_service.py` (pipeline completo)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - URL normalize
   - crear `ingestion` (`partial`)
@@ -151,7 +151,7 @@ Regla de trabajo:
 
 ### T19. Endpoint `POST /v1/ingest`
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Router delgado para ingestión
 - Criterios de aceptación:

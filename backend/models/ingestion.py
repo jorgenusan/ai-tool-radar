@@ -44,6 +44,8 @@ class IngestionStatusUpdate(BaseModel):
     status: str
     resource_id: UUID | None = None
     confidence_score: float | None = None
+    llm_model: str | None = None
+    prompt_version: str | None = None
     error_code: str | None = None
     error_message: str | None = None
     embedding_model: str | None = None
@@ -52,3 +54,17 @@ class IngestionStatusUpdate(BaseModel):
     embedding_error_message: str | None = None
     finished_at: datetime | None = None
 
+
+class IngestRequest(BaseModel):
+    """Request payload for ingestion endpoint."""
+
+    url: str
+
+
+class IngestResponse(BaseModel):
+    """Response payload for ingestion endpoint."""
+
+    ingestion_id: str
+    resource_id: str | None = None
+    status: str
+    confidence_score: float | None = None
