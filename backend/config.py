@@ -16,10 +16,12 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
 
     embedding_model: str = "openai:text-embedding-3-small"
+    openai_api_key: str = ""
+    embeddings_timeout_seconds: float = 15.0
+    allow_stub_embeddings_fallback: bool = True
 
 
 @lru_cache
 def get_settings() -> Settings:
     """Return cached application settings."""
     return Settings()
-

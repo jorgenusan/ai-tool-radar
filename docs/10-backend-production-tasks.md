@@ -75,7 +75,7 @@ Regla de trabajo:
 
 ### T13. Provider real de embeddings (reemplazar stub)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Mantener interfaz `EmbeddingsProvider`
   - Implementar provider real configurable
