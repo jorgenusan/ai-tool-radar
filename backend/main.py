@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from backend.api.router import api_router
 from backend.config import get_settings
 from backend.db.client import close_db_client, init_db_client
+from backend.error_handlers import register_error_handlers
 
 
 @asynccontextmanager
@@ -21,6 +22,7 @@ def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+    register_error_handlers(app)
     app.include_router(api_router, prefix=settings.api_prefix)
     return app
 

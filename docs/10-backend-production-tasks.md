@@ -47,7 +47,7 @@ Regla de trabajo:
 
 ### T11. Errores de dominio + handlers FastAPI
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Crear excepciones de dominio reutilizables
   - Mapear errores a respuestas HTTP consistentes
