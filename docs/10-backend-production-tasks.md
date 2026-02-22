@@ -99,7 +99,7 @@ Regla de trabajo:
 
 ### T15. Fallback OG metadata
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Implementar `backend/providers/og_fallback.py`
 - Criterios de aceptación:
