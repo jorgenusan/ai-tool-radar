@@ -1,7 +1,7 @@
 # AI Tool Radar - System Flows MVP (v1)
 
 Estado: Draft  
-Ultima actualizacion: 2026-02-20  
+Ultima actualizacion: 2026-02-22  
 Owner: Jose / Core Team
 
 ## 1. Objetivo
@@ -15,16 +15,18 @@ Definir los flujos operativos del MVP de forma implementable, con estados claros
 - Usuario pega una URL en UI (o webhook directo).
 - Se crea registro inicial en `ingestions` con `status = partial`.
 
-### 2.2 Pasos (implementacion n8n)
+### 2.2 Pasos (implementacion backend)
 
-1. Validar formato URL (Function node).
-2. Normalizar URL a `canonical_url` (Function node).
-3. Crear registro en `ingestions` con `status = partial` (Supabase node).
-4. Scrape de contenido con **Jina AI node** (operacion `Read`) → devuelve markdown limpio.
+1. Validar formato URL (backend).
+2. Normalizar URL a `canonical_url` (backend).
+3. Crear registro en `ingestions` con `status = partial`.
+4. Scrape de contenido con Jina AI (HTTP) → devuelve markdown limpio.
 5. Consultar Supabase: lista de `normalized_names` existentes (para contexto de dedup).
-6. Invocar **AI Agent** con todo el contexto (ver Flujo C).
-7. El agente llama a sus tools para persistir resultados.
-8. Actualizar `ingestions` a `success` o `failed`.
+6. Invocar AI Agent de clasificacion con contexto (ver Flujo C).
+7. Persistir `resource` + `resource_source` desde el service (no desde el agente).
+8. Construir `embedded_text` y generar embedding obligatorio.
+9. Persistir embedding en `tool_embeddings`.
+10. Actualizar `ingestions` a `success`, `partial_failed` o `failed`.
 
 ### 2.3 Output esperado
 
@@ -36,7 +38,7 @@ Definir los flujos operativos del MVP de forma implementable, con estados claros
 
 ### 3.1 Reglas v1
 
-- URL canonical exacta = misma tool (chequeo previo al agente, en n8n).
+- URL canonical exacta = misma tool (chequeo previo al agente, en backend).
 - Si URL distinta: el agente recibe la lista de `normalized_names` existentes y razona si es duplicado.
 - Si el agente detecta duplicado evidente: vincula nueva source a tool existente, no crea tool nueva.
 - Si hay ambiguedad: crea tool y marca `needs_review = true`.
@@ -46,7 +48,7 @@ Definir los flujos operativos del MVP de forma implementable, con estados claros
 - `merge_auto` cuando el agente tiene evidencia fuerte.
 - `review_required` cuando la colision no es concluyente.
 
-## 4. Flujo C - AI Agent (clasificacion + dedup + persistencia)
+## 4. Flujo C - AI Agent (clasificacion + dedup)
 
 ### 4.1 Contexto de entrada al agente
 
@@ -55,13 +57,13 @@ Definir los flujos operativos del MVP de forma implementable, con estados claros
 - Taxonomia cerrada v1 completa (en system prompt).
 - Lista de `normalized_names` existentes en DB (para razonamiento de dedup).
 
-### 4.2 Tools disponibles del agente
+### 4.2 Tools disponibles del agente (solo lectura)
 
-- `save_tool(data)` — upsert en `tools`.
-- `save_source(data)` — insert en `tool_sources`.
-- `close_ingestion(id, status, confidence_score)` — cierra el registro en `ingestions`.
+- `check_name_exists(normalized_name)` — consulta de lectura para razonar sobre duplicados.
+- (Opcional MVP) `lookup_resource_by_name(normalized_name)` — consulta de lectura para obtener metadatos minimos.
+- La persistencia (`resource`, `resource_source`, `ingestions`) ocurre en `ingestion_service`, no en agent tools.
 
-### 4.3 Campos que el agente debe extraer y guardar
+### 4.3 Campos que el agente debe extraer
 
 - `name`
 - `resource_type`
@@ -82,7 +84,7 @@ Definir los flujos operativos del MVP de forma implementable, con estados claros
 - Segunda `main_category` solo si la herramienta cubre genuinamente dos funcionalidades core.
 - Maximo 3 subcategorias, maximo 10 tags.
 - Si detecta nombre igual a uno de los existentes: no crear tool nueva, vincular source.
-- Si `confidence_score < 0.70`: llamar `save_tool` con `needs_review = true`.
+- Si `confidence_score < 0.70`: devolver senal para que el service persista con `needs_review = true`.
 
 ## 5. Flujo D - Publicacion automatica con guardrails
 
@@ -113,16 +115,18 @@ Pasos:
    - `review_status = approved`,
    - `updated_at`.
 
-## 7. Flujo F - Busqueda MVP (sin vector)
+## 7. Flujo F - Busqueda MVP (Hybrid Search obligatorio)
 
-### 7.1 Query estructurada
+### 7.1 Query estructurada (metadata)
 
 - Filtros por `main_categories`, `subcategories`, `business_model`, `technical_level`.
-- Orden por recencia o relevancia textual.
+- Se aplican en la consulta hibrida como restricciones/boosts.
 
-### 7.2 Query libre
+### 7.2 Query libre (semantica + texto)
 
-- Full-text sobre `name`, `short_description`, `long_description`.
+- Generar embedding de la query en backend.
+- Ejecutar similitud vectorial en Supabase + filtros metadata.
+- Mezclar con full-text sobre `name`, `short_description`, `long_description`.
 - Boost por coincidencias en tags y use cases.
 
 ### 7.3 Resultado
@@ -134,16 +138,17 @@ Pasos:
   - tags,
   - URL canonica.
 
-## 8. Flujo G - Chat (MVP baseline)
+## 8. Flujo G - Chat (MVP con hybrid retrieval)
 
 Objetivo: responder preguntas tipo "que herramienta tenemos para X".
 
 Pasos:
 
 1. Parse basico de intencion y posibles filtros.
-2. Consulta al catalogo (metadata + full-text).
-3. Seleccion top N herramientas.
-4. Respuesta con shortlist y justificacion breve.
+2. Generacion de embedding de query (backend).
+3. Consulta hibrida al catalogo (vector + metadata + text signals).
+4. Seleccion top N herramientas con ranking combinado.
+5. Respuesta con shortlist y justificacion breve basada en match semantico + filtros.
 
 No incluir en MVP:
 
@@ -172,6 +177,11 @@ No incluir en MVP:
 - Vincular nueva source a tool existente.
 - Crear evento de merge para auditoria.
 
+### 9.5 Falla de embeddings
+
+- Si falla el proveedor de embeddings durante ingestion: persistir `resource`, marcar estado explicito (`needs_reembed` o equivalente) y `ingestions.status = partial_failed`.
+- Reintento asincrono/manual permitido, pero el item no se considera "completamente indexado" para chat.
+
 ## 10. Estados de ciclo de vida (tool)
 
 Estados recomendados en MVP:
@@ -199,6 +209,10 @@ Registrar eventos:
 - `review_flagged`
 - `review_resolved`
 - `search_executed`
+- `embedding_generated`
+- `embedding_failed`
+- `hybrid_search_executed`
+- `hybrid_search_fallback_text_only`
 
 ## 12. Mapeo a implementacion FastAPI (alto nivel)
 
@@ -216,19 +230,22 @@ Endpoint 1: `POST /v1/ingest`
 5. classification_agent (pydantic-ai):
    - result_type=ClassificationResult (Pydantic, validado automaticamente).
    - Agent tool check_name_exists: consulta de lectura para razonar sobre duplicados.
-6. ingestion_service: persiste Resource, ResourceSource, cierra Ingestion.
-7. Devuelve IngestResponse.
+6. ingestion_service: persiste Resource + ResourceSource.
+7. embedding_service: construye `embedded_text`, genera/persiste embedding en `tool_embeddings`.
+8. ingestion_service: cierra Ingestion con estado final.
+9. Devuelve IngestResponse.
 
 Endpoint 2: `GET /v1/resources`
 
 - Filtros por main_categories, subcategories, business_model, technical_level.
-- Full-text search sobre name, short_description, long_description.
+- Full-text search sobre name, short_description, long_description (como senal complementaria al ranking hibrido).
 - Paginacion.
 
 Endpoint 3: `POST /v1/chat`
 
-- chat_service: parse de intencion, traduccion a filtros Supabase + full-text.
-- Devuelve shortlist de resources con justificacion.
+- chat_service: parse de intencion, traduccion a filtros + query embedding.
+- search_service: consulta hibrida en Supabase (vector + metadata + text).
+- Devuelve shortlist de resources con justificacion basada en match semantico.
 
 ## 13. SLOs operativos iniciales (internos)
 

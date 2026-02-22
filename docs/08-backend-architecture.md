@@ -28,6 +28,9 @@ de prompts no es mantenible en nodos visuales ni testeable. Se adopta FastAPI + 
 
 Next.js se mantiene como frontend. Se comunica con el backend via HTTP.
 
+Hybrid Search (vector + metadata + text signals) es parte del MVP y no es opcional.
+La ingestion queda "completa" solo cuando el resource y su embedding estan persistidos.
+
 ---
 
 ## 2. Monorepo: reorganizacion
@@ -119,12 +122,15 @@ api/
       chat.py                # POST /v1/chat
     services/
       ingestion_service.py   # Orquesta el pipeline completo
+      embedding_service.py   # Construye embedded_text, genera y persiste embeddings
+      search_service.py      # Ranking hibrido: vector + metadata + text signals
       chat_service.py        # Query → busqueda → shortlist
     agents/
       classification.py      # pydantic-ai Agent de clasificacion (result_type=ClassificationResult)
       chat.py                # pydantic-ai Agent de intent parsing del chat
     db/
       client.py              # AsyncClient de Supabase (singleton via lifespan)
+      rpc.py                 # Wrappers de RPC SQL (ej. busqueda vectorial)
     scraper/
       jina.py                # fetch_markdown() via Jina AI
       og_fallback.py         # fetch_og() extrae OG metadata como fallback
@@ -175,6 +181,7 @@ Router             valida Request (Pydantic), llama Service, devuelve Response s
 # Gemini    : google-gla:gemini-2.0-flash
 LLM_MODEL=anthropic:claude-sonnet-4-6
 LLM_FALLBACK_MODEL=anthropic:claude-haiku-4-5-20251001
+LLM_EMBEDDING_MODEL=openai:text-embedding-3-small
 
 ANTHROPIC_API_KEY=sk-ant-...
 OPENAI_API_KEY=
@@ -201,6 +208,7 @@ class Settings(BaseSettings):
 
     llm_model: str = "anthropic:claude-sonnet-4-6"
     llm_fallback_model: str = "anthropic:claude-haiku-4-5-20251001"
+    llm_embedding_model: str = "openai:text-embedding-3-small"
 
     anthropic_api_key: str = ""
     openai_api_key: str = ""
@@ -284,6 +292,16 @@ class CRUDResource:
         res = await query.execute()
         return [Resource(**r) for r in res.data], res.count
 
+    async def get_by_normalized_name(self, db: AsyncClient, normalized_name: str) -> Resource | None:
+        res = (
+            await db.table(self.TABLE)
+            .select("*")
+            .eq("normalized_name", normalized_name)
+            .maybe_single()
+            .execute()
+        )
+        return Resource(**res.data) if res.data else None
+
     async def upsert(self, db: AsyncClient, data: ResourceCreate) -> Resource:
         res = await (
             db.table(self.TABLE)
@@ -320,7 +338,7 @@ validado. No escribe en base de datos. La persistencia es responsabilidad del se
 # agents/classification.py
 from dataclasses import dataclass
 from pathlib import Path
-from pydantic import Field
+from pydantic import BaseModel, Field
 from pydantic_ai import Agent, RunContext
 from app.core.constants import ResourceType, MainCategory, Subcategory, TechnicalLevel, BusinessModel
 from app.core.config import settings
@@ -360,9 +378,17 @@ classification_agent = Agent(
     system_prompt=SYSTEM_PROMPT,
 )
 
+classification_fallback_agent = Agent(
+    model=settings.llm_fallback_model,
+    result_type=ClassificationResult,
+    deps_type=ClassificationDeps,
+    system_prompt=SYSTEM_PROMPT,
+)
+
 
 # Agent tool de solo lectura: el agente puede consultar si un nombre ya existe
 # para razonar sobre duplicados sin tener que recibir toda la lista en el prompt.
+@classification_fallback_agent.tool
 @classification_agent.tool
 async def check_name_exists(ctx: RunContext[ClassificationDeps], normalized_name: str) -> bool:
     """Devuelve True si ya existe un resource con ese normalized_name."""
@@ -384,9 +410,14 @@ from app.schemas.responses import IngestResponse
 from app.schemas.ingestion import IngestionCreate, IngestionStatusUpdate
 from app.schemas.resource import ResourceCreate
 from app.schemas.resource_source import ResourceSourceCreate
-from app.agents.classification import classification_agent, ClassificationDeps
+from app.agents.classification import (
+    classification_agent,
+    classification_fallback_agent,
+    ClassificationDeps,
+)
 from app.scraper.jina import fetch_markdown
 from app.scraper.og_fallback import fetch_og
+from app.services import embedding_service
 from app.utils.normalizer import canonicalize
 from app import crud
 
@@ -408,10 +439,12 @@ async def run(db: AsyncClient, req: IngestRequest) -> IngestResponse:
 
     existing_names = await crud.resource.get_normalized_names(db)
 
-    result = await classification_agent.run(
-        f"URL: {canonical_url}\n\nContenido:\n{content}",
-        deps=ClassificationDeps(existing_names=existing_names),
-    )
+    agent_input = f"URL: {canonical_url}\n\nContenido:\n{content}"
+    deps = ClassificationDeps(existing_names=existing_names)
+    try:
+        result = await classification_agent.run(agent_input, deps=deps)
+    except Exception:
+        result = await classification_fallback_agent.run(agent_input, deps=deps)
     classification = result.data
 
     if classification.is_duplicate and classification.duplicate_of_name:
@@ -468,11 +501,14 @@ async def run(db: AsyncClient, req: IngestRequest) -> IngestResponse:
         ),
     )
 
+    # Hybrid search es obligatorio: el resource no queda completamente indexado sin embedding.
+    embedding_ok = await embedding_service.upsert_resource_embedding(db, resource)
+
     await crud.ingestion.update_status(
         db,
         ingestion.id,
         IngestionStatusUpdate(
-            status="success",
+            status="success" if embedding_ok else "partial_failed",
             resource_id=resource.id,
             confidence_score=classification.confidence_score,
         ),
@@ -481,14 +517,30 @@ async def run(db: AsyncClient, req: IngestRequest) -> IngestResponse:
     return IngestResponse(
         ingestion_id=str(ingestion.id),
         resource_id=str(resource.id),
-        status="success",
+        status="success" if embedding_ok else "partial_failed",
         confidence_score=classification.confidence_score,
     )
 ```
 
 ---
 
-## 11. Router
+## 11. Busqueda hibrida (obligatoria)
+
+El backend implementa busqueda hibrida como contrato del sistema:
+
+1. `embedding_service` construye `embedded_text` con `name`, `main_categories`, `short_description` y `use_cases`.
+2. Se genera embedding y se persiste en `tool_embeddings` (o tabla equivalente definida en `supabase/`).
+3. `search_service` consulta Supabase con similitud vectorial + filtros metadata.
+4. Se mezclan senales de texto (`fts`) para desempates/boosts y fallback operativo.
+5. `chat_service` usa el shortlist y devuelve justificacion basada en match semantico + filtros.
+
+Fallback operativo:
+- Si falla temporalmente el proveedor de embeddings al consultar, se permite texto-only con evento `hybrid_search_fallback_text_only`.
+- Esto no cambia la decision arquitectonica: Hybrid Search sigue siendo el camino por defecto y requerido.
+
+---
+
+## 12. Router
 
 ```python
 # routers/ingestion.py
@@ -502,33 +554,33 @@ from app.services import ingestion_service
 router = APIRouter(tags=["ingestion"])
 
 
-@router.post("/ingest", response_model=IngestResponse, status_code=202)
+@router.post("/ingest", response_model=IngestResponse, status_code=200)
 async def ingest(req: IngestRequest, db: AsyncClient = Depends(get_db)) -> IngestResponse:
     return await ingestion_service.run(db, req)
 ```
 
 ---
 
-## 12. Endpoints MVP
+## 13. Endpoints MVP
 
 | Metodo | Ruta | Descripcion |
 |---|---|---|
-| `POST` | `/v1/ingest` | Ingesta URL → resource_id + status |
+| `POST` | `/v1/ingest` | Ingesta sincronica URL → resource_id + status (`success`/`partial_failed`) |
 | `GET` | `/v1/resources` | Listado con filtros + full-text + paginacion |
 | `GET` | `/v1/resources/{id}` | Detalle de un resource |
 | `PATCH` | `/v1/resources/{id}` | Edicion manual de clasificacion |
-| `POST` | `/v1/chat` | Query lenguaje natural → shortlist de resources |
+| `POST` | `/v1/chat` | Query lenguaje natural → shortlist via busqueda hibrida |
 
 ---
 
-## 13. Async en todo el stack
+## 14. Async en todo el stack
 
 Toda la I/O es externa (Jina AI, LLM, Supabase). Todo async.
 Un proceso uvicorn maneja multiples ingestas concurrentes sin bloquearse.
 
 ---
 
-## 14. Testing
+## 15. Testing
 
 ```python
 # tests/conftest.py
@@ -545,11 +597,12 @@ async def client():
 
 - **Unit**: normalizer, enums de taxonomia, logica de dedupe.
 - **Integration**: endpoints con mock del agente y mock de Supabase via `monkeypatch`.
+- **Integration (search)**: mock de embeddings provider + RPC vectorial de Supabase.
 - LLM y Jina AI no se llaman en CI.
 
 ---
 
-## 15. Pre-commit
+## 16. Pre-commit
 
 `.pre-commit-config.yaml`:
 
@@ -574,7 +627,7 @@ uv run pre-commit autoupdate
 
 ---
 
-## 16. Variables del frontend
+## 17. Variables del frontend
 
 `frontend/.env.local`:
 
@@ -585,4 +638,4 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
 Frontend llama a Supabase directamente para lecturas (catalogo, filtros).
-Llama a la API para operaciones con logica: ingestion y chat.
+Llama a la API para operaciones con logica: ingestion, chat y busqueda hibrida.

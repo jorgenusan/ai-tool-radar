@@ -71,11 +71,13 @@ The interface is a **mission-critical engineering tool**. It rejects the "Apple/
 3. **No Decorative Motion:** No slow fades or bounces. Only 200ms functional transitions.
 
 ## 6. Intelligent Search Standard (Hybrid/RAG)
-To ensure high-quality recommendations, the system uses **Hybrid Search**:
-1. **Semantic Layer:** Every tool must have a corresponding embedding in the `tool_embeddings` table. 
-2. **Context Construction:** n8n generates `embedded_text` by concatenating `name`, `main_categories`, `short_description`, and `use_cases`.
-3. **Query Flow:** User Question -> n8n (Embedding) -> Supabase (Vector Similarity + Metadata Filter) -> Frontend (Shortlist).
-4. **Agent Intelligence:** The AI Assistant must justify its recommendations based on the semantic match found in the vector layer.
+To ensure high-quality recommendations, the system uses **Hybrid Search** as a **mandatory architecture standard** (not optional, not post-MVP):
+1. **Semantic Layer (Required):** Every cataloged resource must have a corresponding embedding in the `tool_embeddings` table before it is considered fully searchable.
+2. **Context Construction (Backend-owned):** The backend builds `embedded_text` by concatenating `name`, `main_categories`, `short_description`, and `use_cases` (plus other approved metadata if needed).
+3. **Query Flow (Required):** User Question -> Backend API (query embedding) -> Supabase (Vector Similarity + Metadata Filter + text signals) -> ranked shortlist.
+4. **Operational Rule:** If embedding generation fails during ingestion, the resource must be flagged for re-embedding (`needs_reembed` or equivalent explicit state). Do not silently treat it as complete.
+5. **Agent Intelligence:** The AI Assistant must justify recommendations using the semantic match (vector layer) and applicable metadata filters.
+6. **Fallback Policy:** Text-only fallback is an operational contingency when the embedding provider is unavailable, but it does not change the product architecture standard (Hybrid remains the default and required path).
 
 ---
 *This manifesto takes absolute precedence over any default library styles.*

@@ -1,7 +1,7 @@
 # AI Tool Radar - Architecture Decisions Log (ADR-lite)
 
 Estado: Active  
-Ultima actualizacion: 2026-02-20  
+Ultima actualizacion: 2026-02-22  
 Owner: Jose / Core Team
 
 ## 1. Proposito
@@ -48,12 +48,17 @@ Registrar decisiones tecnicas clave, su racional y el criterio para revisarlas.
 
 ### ADR-005 Vector/RAG
 
-- Fecha: 2026-02-20
-- Estado: Deferred
-- Decision: no bloquear MVP por vector search; preparar modelo para activarlo en v1.5.
-- Racional: full-text + filtros cubre fase inicial con menor complejidad/coste.
-- Consecuencia: algunas queries semanticas tendran precision limitada al inicio.
-- Trigger de activacion: catalogo > 150 tools o consultas ambiguas recurrentes.
+- Fecha: 2026-02-22
+- Estado: Accepted
+- Decision: Hybrid Search (vector + metadata filters + text signals) es parte del MVP y del estandar de producto.
+- Racional:
+  - El manifesto del producto exige recomendaciones justificadas por capa semantica.
+  - El caso de uso principal ("que herramienta tenemos para X") pierde calidad sin vector search.
+  - Implementarlo desde el inicio evita deuda de reindexado, backfills y cambios de contrato en API/chat.
+- Consecuencia:
+  - La ingestion queda incompleta si no se genera embedding; se requiere estado explicito de reintento.
+  - Se agrega complejidad operativa moderada (proveedor de embeddings, observabilidad de fallos).
+- Trigger de revision: si el coste/latencia del pipeline de embeddings degrada SLOs -> optimizar proveedor, batching o estrategia de indexacion; no eliminar la capa vectorial.
 
 ### ADR-006 Backend: FastAPI + pydantic-ai
 
