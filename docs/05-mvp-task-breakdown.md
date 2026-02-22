@@ -40,7 +40,7 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Estimacion: `M`
 - Dependencias: T-001
 - Entregable:
-  - Tablas `tools`, `tool_sources`, `ingestions`.
+  - Tablas `resources`, `resource_sources`, `ingestions` (y `tool_embeddings` para busqueda hibrida).
   - Indices y constraints basicos.
 - Criterio de aceptacion:
   - Migracion ejecuta sin errores en entorno limpio.
@@ -96,11 +96,11 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Estimacion: `M`
 - Dependencias: T-012
 - Entregable:
-  - classification_agent con tools: save_tool, save_source, close_ingestion.
+  - classification_agent con agent tools de solo lectura (ej. `check_name_exists`).
   - System prompt v1 con taxonomia y guardrails.
   - Mock del agente para tests.
 - Criterio de aceptacion:
-  - Tool correctamente clasificada en >= 90% de corridas de prueba con URLs reales.
+  - Resource correctamente clasificado en >= 90% de corridas de prueba con URLs reales.
 
 ### T-014 Validacion taxonomia y guardrails
 
@@ -112,13 +112,13 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Criterio de aceptacion:
   - Items invalidos no se publican como validos silenciosamente.
 
-### T-015 Upsert en `tools` + `tool_sources` + cierre ingestion
+### T-015 Upsert en `resources` + `resource_sources` + cierre ingestion
 
 - Prioridad: `P0`
 - Estimacion: `M`
 - Dependencias: T-014
 - Entregable:
-  - Persistencia completa y estado final `success/failed`.
+  - Persistencia completa de resource/source + estado final `success/partial_failed/failed`.
 - Criterio de aceptacion:
   - Flujo end-to-end funcional para URL valida y URL fallida.
 
@@ -144,7 +144,7 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Criterio de aceptacion:
   - Usuario envia URL y recibe feedback de estado.
 
-### T-021 Lista de herramientas + filtros principales
+### T-021 Lista de resources + filtros principales
 
 - Prioridad: `P0`
 - Estimacion: `M`
@@ -162,9 +162,9 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Entregable:
   - Barra de busqueda por texto libre.
 - Criterio de aceptacion:
-  - Query relevante devuelve tools esperadas.
+  - Query relevante devuelve resources esperados.
 
-### T-023 Vista detalle de tool
+### T-023 Vista detalle de resource
 
 - Prioridad: `P1`
 - Estimacion: `S`
@@ -186,7 +186,7 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Criterio de aceptacion:
   - Items con baja confianza aparecen en cola.
 
-### T-031 Edicion manual de tool en UI
+### T-031 Edicion manual de resource en UI
 
 - Prioridad: `P1`
 - Estimacion: `M`
@@ -216,7 +216,7 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Entregable:
   - Endpoint que traduce query a busqueda estructurada simple.
 - Criterio de aceptacion:
-  - Devuelve shortlist con herramientas relevantes.
+  - Devuelve shortlist con resources relevantes.
 
 ### T-041 UI minima de chat
 
@@ -283,12 +283,12 @@ Sprint 4:
 Se habilita fase post-MVP solo si:
 
 - Se cumple Definition of Done de `04-mvp-scope.md`.
-- El equipo usa activamente la herramienta al menos 2 semanas.
-- Existe evidencia de queries que justifiquen vector/RAG.
+- El equipo usa activamente el sistema al menos 2 semanas.
+- Existen metricas de calidad/latencia suficientes para ajustar pesos y provider del hybrid search.
 
 ## 6. Candidatas post-MVP (no ejecutar aun)
 
-- P-001 `tool_embeddings` + busqueda hibrida.
+- P-001 Optimizacion de `tool_embeddings` + tuning de busqueda hibrida.
 - P-002 Ingestion RSS automatica.
 - P-003 Integracion Slack.
-- P-004 Deteccion de cambios de tools.
+- P-004 Deteccion de cambios de resources.

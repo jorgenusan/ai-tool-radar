@@ -6,11 +6,11 @@ Owner: Jose / Core Team
 
 ## 1. Objetivo del MVP
 
-Validar que el producto resuelve el problema principal: guardar, clasificar y recuperar herramientas de IA de forma util y rapida en el contexto real de trabajo.
+Validar que el producto resuelve el problema principal: guardar, clasificar y recuperar resources de IA de forma util y rapida en el contexto real de trabajo.
 
 ## 2. Problema que SI resuelve el MVP
 
-- Evitar perder herramientas relevantes compartidas por links.
+- Evitar perder resources relevantes compartidos por links.
 - Tener catalogo estructurado y consultable.
 - Permitir busqueda rapida por categoria, tags y texto.
 - Permitir consulta tipo chat con shortlist util.
@@ -43,7 +43,7 @@ Validar que el producto resuelve el problema principal: guardar, clasificar y re
 
 - Query en lenguaje natural.
 - Traduccion simple a filtros + full-text.
-- Respuesta con shortlist de herramientas y links.
+- Respuesta con shortlist de resources y links.
 
 ## 4. Out-of-Scope (MVP)
 
@@ -54,15 +54,15 @@ Validar que el producto resuelve el problema principal: guardar, clasificar y re
 - Sistema de ranking social o votaciones.
 - Recomendador ML propio.
 - API publica externa.
-- Monitorizacion de cambios de tools en background.
+- Monitorizacion de cambios de resources en background.
 
 ## 5. Requisitos funcionales minimos
 
-- RF-01: El usuario puede enviar una URL y obtener tool creada/actualizada.
-- RF-02: Cada tool tiene `main_category` valida de taxonomia v1.
+- RF-01: El usuario puede enviar una URL y obtener resource creado/actualizado.
+- RF-02: Cada resource tiene `main_category` valida de taxonomia v1.
 - RF-03: El sistema evita duplicados evidentes por URL canonica.
 - RF-04: El usuario puede buscar por texto y filtrar por categoria.
-- RF-05: El usuario puede editar tool clasificada de forma incorrecta.
+- RF-05: El usuario puede editar resource clasificado de forma incorrecta.
 - RF-06: El sistema registra estado de cada ingestion.
 - RF-07: El chat devuelve al menos 3 resultados relevantes cuando existen.
 
@@ -77,7 +77,7 @@ Validar que el producto resuelve el problema principal: guardar, clasificar y re
 ## 7. Supuestos operativos
 
 - Uso inicial interno (no publico masivo).
-- Volumen inicial moderado (50-300 tools en primeras semanas).
+- Volumen inicial moderado (50-300 resources en primeras semanas).
 - Fuentes iniciales de calidad variable (mucho ruido en links).
 - Equipo puede hacer revision ligera periodica.
 
@@ -110,7 +110,7 @@ El MVP se considera "done" cuando:
 1. Se pueden procesar 30 URLs reales end-to-end sin intervencion tecnica.
 2. Al menos 85% terminan en `ingestions.status = success`.
 3. La taxonomia v1 cubre al menos 90% de items sin crear categorias nuevas.
-4. El catalogo permite localizar herramientas relevantes en menos de 2 minutos.
+4. El catalogo permite localizar resources relevantes en menos de 2 minutos.
 5. El chat baseline responde queries tipicas con resultados utiles para el equipo.
 6. Existe documentacion tecnica minima para operar y extender el sistema.
 
@@ -119,8 +119,8 @@ El MVP se considera "done" cuando:
 Escenario de demo:
 
 1. Cargar 5 URLs nuevas.
-2. Mostrar que se crean tools con categoria y metadata.
-3. Corregir 1 tool mal clasificada desde UI.
+2. Mostrar que se crean resources con categoria y metadata.
+3. Corregir 1 resource mal clasificado desde UI.
 4. Buscar por filtro (`agents`) y por query libre.
 5. Lanzar pregunta de chat y mostrar shortlist final.
 

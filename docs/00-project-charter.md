@@ -41,7 +41,7 @@ Usuarios primarios:
 
 Casos de uso top:
 
-- "Necesito una tool para X, que tenemos ya indexado?"
+- "Necesito un resource para X, que tenemos ya indexado?"
 - "Que vimos esta semana en Agents/Automation?"
 - "Que opciones open source tenemos para este tipo de problema?"
 
@@ -117,7 +117,7 @@ Para pasar de "focalizacion" a implementacion, deben quedar cerrados:
 
 ## 10. Preguntas abiertas
 
-- Cual sera exactamente la unidad canonica: "tool" vs "release/news item"?
+- Cual sera exactamente la unidad canonica del catalogo: "resource" vs "release/news item"?
 - Que nivel de precision minimo exigimos al LLM para autoguardado?
 - Que campos son obligatorios vs opcionales para publicar?
 - Queremos auth desde el inicio o solo entorno privado?

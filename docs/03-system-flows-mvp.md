@@ -31,17 +31,17 @@ Definir los flujos operativos del MVP de forma implementable, con estados claros
 ### 2.3 Output esperado
 
 - Tool creada o actualizada.
-- Source vinculada a la tool.
+- Source vinculada al resource.
 - Trazabilidad completa en `ingestions`.
 
 ## 3. Flujo B - Normalizacion y dedupe
 
 ### 3.1 Reglas v1
 
-- URL canonical exacta = misma tool (chequeo previo al agente, en backend).
+- URL canonical exacta = mismo resource (chequeo previo al agente, en backend).
 - Si URL distinta: el agente recibe la lista de `normalized_names` existentes y razona si es duplicado.
-- Si el agente detecta duplicado evidente: vincula nueva source a tool existente, no crea tool nueva.
-- Si hay ambiguedad: crea tool y marca `needs_review = true`.
+- Si el agente detecta duplicado evidente: vincula nueva source a resource existente, no crea resource nuevo.
+- Si hay ambiguedad: crea resource y marca `needs_review = true`.
 
 ### 3.2 Resultado
 
@@ -81,9 +81,9 @@ Definir los flujos operativos del MVP de forma implementable, con estados claros
 ### 4.4 Guardrails en system prompt
 
 - Solo valores permitidos en `resource_type`, `main_categories`, `subcategories`.
-- Segunda `main_category` solo si la herramienta cubre genuinamente dos funcionalidades core.
+- Segunda `main_category` solo si el resource cubre genuinamente dos funcionalidades core.
 - Maximo 3 subcategorias, maximo 10 tags.
-- Si detecta nombre igual a uno de los existentes: no crear tool nueva, vincular source.
+- Si detecta nombre igual a uno de los existentes: no crear resource nuevo, vincular source.
 - Si `confidence_score < 0.70`: devolver senal para que el service persista con `needs_review = true`.
 
 ## 5. Flujo D - Publicacion automatica con guardrails
@@ -131,7 +131,7 @@ Pasos:
 
 ### 7.3 Resultado
 
-- Lista de tools con:
+- Lista de resources con:
   - nombre,
   - categoria,
   - descripcion corta,
@@ -140,14 +140,14 @@ Pasos:
 
 ## 8. Flujo G - Chat (MVP con hybrid retrieval)
 
-Objetivo: responder preguntas tipo "que herramienta tenemos para X".
+Objetivo: responder preguntas tipo "que resource tenemos para X".
 
 Pasos:
 
 1. Parse basico de intencion y posibles filtros.
 2. Generacion de embedding de query (backend).
 3. Consulta hibrida al catalogo (vector + metadata + text signals).
-4. Seleccion top N herramientas con ranking combinado.
+4. Seleccion top N resources con ranking combinado.
 5. Respuesta con shortlist y justificacion breve basada en match semantico + filtros.
 
 No incluir en MVP:
@@ -174,7 +174,7 @@ No incluir en MVP:
 
 ### 9.4 Duplicado detectado tarde
 
-- Vincular nueva source a tool existente.
+- Vincular nueva source a resource existente.
 - Crear evento de merge para auditoria.
 
 ### 9.5 Falla de embeddings
@@ -182,7 +182,7 @@ No incluir en MVP:
 - Si falla el proveedor de embeddings durante ingestion: persistir `resource`, marcar estado explicito (`needs_reembed` o equivalente) y `ingestions.status = partial_failed`.
 - Reintento asincrono/manual permitido, pero el item no se considera "completamente indexado" para chat.
 
-## 10. Estados de ciclo de vida (tool)
+## 10. Estados de ciclo de vida (resource)
 
 Estados recomendados en MVP:
 
@@ -204,8 +204,8 @@ Registrar eventos:
 - `ingestion_started`
 - `ingestion_succeeded`
 - `ingestion_failed`
-- `tool_created`
-- `tool_updated`
+- `resource_created`
+- `resource_updated`
 - `review_flagged`
 - `review_resolved`
 - `search_executed`
