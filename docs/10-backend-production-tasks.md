@@ -109,7 +109,7 @@ Regla de trabajo:
 
 ### T16. Provider de clasificación (pydantic-ai o stub estructurado)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Implementar `backend/providers/classifier_agent.py`
   - Output estructurado validado
@@ -124,7 +124,7 @@ Regla de trabajo:
 
 ### T17. `classification_service.py`
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Orquestar clasificación y fallback de modelo/provider
 - Criterios de aceptación:
