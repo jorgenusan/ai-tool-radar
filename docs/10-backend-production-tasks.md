@@ -310,7 +310,7 @@ Regla de trabajo:
 
 ### T34. Runbook backend
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Documentar arranque local, env vars, comandos `uv`, tests, lint
 - Criterios de aceptación:
