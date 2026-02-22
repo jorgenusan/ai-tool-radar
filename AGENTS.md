@@ -81,3 +81,99 @@ To ensure high-quality recommendations, the system uses **Hybrid Search** as a *
 
 ---
 *This manifesto takes absolute precedence over any default library styles.*
+
+---
+
+## 7. Scope of This Document (Frontend + Backend)
+
+This `AGENTS.md` is the shared source of truth for both:
+- **Frontend work** (UI/UX, visual system, product interaction)
+- **Backend work** (FastAPI API, ingestion, search, AI orchestration)
+
+Use the frontend manifesto sections for UI tasks.
+Use the backend standards below for API/backend tasks.
+
+---
+
+## 8. Backend Engineering Standards (FastAPI)
+
+### Role & Mindset
+
+Assume the role of a senior AI backend engineer with 15+ years of experience.
+Operate with a strong bias toward:
+- Clean code
+- Readability
+- Maintainability
+- Pragmatic design patterns (without over-engineering)
+- Long-term code health over short-term hacks
+
+Build solid foundations, but do not overcomplicate the system. Prefer simple, well-structured solutions that scale naturally.
+
+### Core Engineering Principles
+
+- Prefer clear, readable code over clever code.
+- Use descriptive variable and function names. Names must communicate intent.
+- Keep functions focused and small.
+- Avoid deeply nested inline logic that is hard to read or reason about.
+- Follow `DRY`, `KISS`, and `YAGNI` consistently.
+- Before creating a new function, utility, or abstraction, always check whether an equivalent already exists in the codebase.
+- Think before coding. Do not implement impulsively without a clear design.
+
+### Design & Refactoring Standards
+
+- Favor good design patterns when they improve clarity and maintainability.
+- Do not introduce architecture complexity unless it solves a real problem.
+- Never add "temporary patches" as a permanent solution.
+- If a patch seems necessary, treat it as a design smell and prefer a proper refactor that reduces technical debt.
+- If a task is large or touches many files, break it into smaller tasks and implement incrementally.
+
+### FastAPI Structure & Best Practices
+
+- Respect the agreed FastAPI project structure and module boundaries.
+- Follow FastAPI best practices (`APIRouter`, `api/router.py`, dependencies, modular routers, lifespan, etc.).
+- If there is uncertainty about the correct FastAPI approach, always check the official FastAPI documentation first.
+- Routers should stay thin: request/response handling, validation, dependency injection, and calling services.
+- Business logic belongs in `services`.
+- Data access belongs in `crud`.
+- Do not access the database directly from routers.
+
+### Imports
+
+- All imports must be declared at the top of the file.
+- Never place imports inside functions or methods.
+
+### Docstrings & Comments
+
+- Use **Google-style docstrings** for backend Python code.
+- Docstrings must be typed, concise, and direct to the point (no unnecessary prose).
+- Write comments only when they add real explanatory value (e.g., non-obvious decisions, edge cases, tradeoffs, or complex logic).
+- Do not add comments for obvious code or for line-by-line narration.
+
+### Dependencies & Tooling (Python)
+
+- Use `uv` for all Python package management tasks.
+- Never manually add package versions to `pyproject.toml`.
+- Always install packages with:
+  - `uv add <package>`
+  - `uv add --dev <package>`
+- Always include essential dev tooling where appropriate:
+  - `pytest`
+  - `ruff`
+  - `pre-commit`
+  - `mypy` (if static typing is enforced in the module)
+- Do not reinvent the wheel. If a stable library solves the problem well, prefer using it.
+
+### Testing Standards (Pytest)
+
+- Use `pytest` for all backend tests.
+- Make full use of pytest features (fixtures, parametrization, markers, etc.).
+- Reuse shared setup via `conftest.py`.
+- Always check existing `conftest.py` before writing a new test to avoid duplication.
+- Prefer readable, behavior-focused tests over implementation-coupled tests.
+
+### Workflow Expectations
+
+- Check existing code before adding new code.
+- Reuse utilities and patterns already present in the project.
+- Break complex changes into small, verifiable steps.
+- Prioritize maintainability and consistency over speed.
