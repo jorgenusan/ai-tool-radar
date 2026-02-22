@@ -64,14 +64,12 @@ Regla de trabajo:
   - Usar **Loguru** de forma simple, sin configuración compleja ni wrappers innecesarios.
 - Implementación:
   - Instalar con `uv add loguru`
-  - Logs básicos por request y por etapa crítica (`chat`, `ingest`, `search`, `embed`)
+  - Importar y usar `loguru` directamente donde haga falta (sin módulo/capa de logging dedicada)
 - Criterios de aceptación:
-  - Logs visibles y legibles en local
-  - Sin duplicación de logs ni configuración extraña
+  - `loguru` instalado y disponible
+  - Sin wrappers ni configuración extraña
 - Commit sugerido:
   - `Add simple logging with loguru`
-
----
 
 ## Fase B - Providers reales (HTTP/AI)
 
