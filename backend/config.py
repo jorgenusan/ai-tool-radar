@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     embeddings_timeout_seconds: float = 15.0
     allow_stub_embeddings_fallback: bool = True
+    jina_api_key: str = ""
+    jina_timeout_seconds: float = 20.0
 
 
 @lru_cache

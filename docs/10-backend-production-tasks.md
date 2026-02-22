@@ -87,7 +87,7 @@ Regla de trabajo:
 
 ### T14. Provider Jina (scraping)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Añadir `httpx` con `uv add httpx` (si no se usa ya explícitamente)
   - Implementar provider `backend/providers/jina.py`
