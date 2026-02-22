@@ -320,7 +320,7 @@ Regla de trabajo:
 
 ### T35. CI básica (lint + tests)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Pipeline ejecuta lint y tests
 - Commit sugerido:
@@ -332,13 +332,13 @@ Regla de trabajo:
 
 M1 se considera completado cuando:
 
-- [ ] `GET /v1/health` OK
-- [ ] `POST /v1/chat` usa hybrid search real
-- [ ] `POST /v1/ingest` end-to-end (`success` / `partial_failed` / `failed`)
-- [ ] `GET /v1/resources` / `GET /v1/resources/{id}` / `PATCH /v1/resources/{id}`
-- [ ] Tests de integración principales
-- [ ] Logging simple con Loguru
-- [ ] Providers reales mínimos (embeddings + Jina)
+- [x] `GET /v1/health` OK
+- [x] `POST /v1/chat` usa hybrid search real
+- [x] `POST /v1/ingest` end-to-end (`success` / `partial_failed` / `failed`)
+- [x] `GET /v1/resources` / `GET /v1/resources/{id}` / `PATCH /v1/resources/{id}`
+- [x] Tests de integración principales
+- [x] Logging simple con Loguru
+- [x] Providers reales mínimos (embeddings + Jina)
 
 ---
 
