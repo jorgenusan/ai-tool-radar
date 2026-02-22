@@ -1,7 +1,7 @@
 # AI Tool Radar - Open Questions & Sanity Check
 
 Estado: Active  
-Ultima actualizacion: 2026-02-20  
+Ultima actualizacion: 2026-02-22  
 Owner: Jose / Core Team
 
 ## 1. Objetivo
@@ -60,7 +60,8 @@ Mantener visibles las preguntas abiertas que pueden bloquear calidad, coste o pl
 - Impacto: plazo sprint 4
 - Estado: Resuelto — 2026-02-22
 - Decision: endpoint POST /v1/chat en FastAPI. chat_service traduce query a filtros
-  Supabase + full-text. Sin RAG en MVP. Agente pydantic-ai simple para intent parsing.
+  + query embedding. search_service ejecuta busqueda hibrida (vector + metadata + text).
+  Agente pydantic-ai simple para intent parsing y justificacion.
 
 ## 3. Riesgos de inconsistencia detectados (sanity check)
 
@@ -74,7 +75,7 @@ Mantener visibles las preguntas abiertas que pueden bloquear calidad, coste o pl
 ## 4. Decisiones rapidas recomendadas (para no frenar sprint 1)
 
 1. Confirmar stack operativo:
-   - n8n self-hosted + Supabase + Next.js.
+   - FastAPI + pydantic-ai + Supabase + Next.js.
 2. Confirmar proveedor LLM v1 y presupuesto mensual.
 3. Confirmar extractor web principal y fallback.
 4. Confirmar auth: desactivada en MVP interno o minima con Supabase.
