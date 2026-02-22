@@ -1,5 +1,4 @@
-from fastapi import APIRouter
-from fastapi import Depends
+from fastapi import APIRouter, Depends
 from supabase import AsyncClient
 
 from backend.config import Settings, get_settings

@@ -28,9 +28,10 @@ class CRUDIngestion:
         data = payload.model_dump(exclude_unset=True, mode="json")
         if payload.status in {"success", "partial_failed", "failed"} and "finished_at" not in data:
             data["finished_at"] = datetime.now(UTC).isoformat()
-        response = await db.table(self.table_name).update(data).eq("id", str(ingestion_id)).execute()
+        response = (
+            await db.table(self.table_name).update(data).eq("id", str(ingestion_id)).execute()
+        )
         return Ingestion(**response.data[0])
 
 
 ingestion = CRUDIngestion()
-

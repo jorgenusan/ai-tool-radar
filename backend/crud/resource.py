@@ -15,11 +15,19 @@ class CRUDResource:
     async def get(self, db: AsyncClient, resource_id: UUID) -> Resource | None:
         """Fetch a resource by ID."""
         response = (
-            await db.table(self.table_name).select("*").eq("id", str(resource_id)).maybe_single().execute()
+            await db.table(self.table_name)
+            .select("*")
+            .eq("id", str(resource_id))
+            .maybe_single()
+            .execute()
         )
         return Resource(**response.data) if response.data else None
 
-    async def get_by_normalized_name(self, db: AsyncClient, normalized_name: str) -> Resource | None:
+    async def get_by_normalized_name(
+        self,
+        db: AsyncClient,
+        normalized_name: str,
+    ) -> Resource | None:
         """Fetch a resource by normalized name."""
         response = (
             await db.table(self.table_name)
@@ -56,4 +64,3 @@ class CRUDResource:
 
 
 resource = CRUDResource()
-

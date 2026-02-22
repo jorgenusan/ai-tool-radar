@@ -26,5 +26,8 @@ async def run_chat(
         if not search_result.items
         else f"Found {len(search_result.items)} matching resources."
     )
-    return ChatResponse(answer=answer, results=search_result.items, fallback_used=search_result.fallback_used)
-
+    return ChatResponse(
+        answer=answer,
+        results=search_result.items,
+        fallback_used=search_result.fallback_used,
+    )

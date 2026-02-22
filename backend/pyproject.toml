@@ -1,7 +1,7 @@
 [project]
-name = "api"
+name = "backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "AI Tool Radar backend API"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -19,3 +19,44 @@ dev = [
     "pytest-asyncio>=1.3.0",
     "ruff>=0.15.2",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [
+    ".venv",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.13"
+exclude = [
+    "^\\.venv/",
+]
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = false
+disallow_untyped_defs = false
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+    "backend.crud.*",
+    "backend.db.rpc",
+]
+ignore_errors = true

@@ -1,0 +1,353 @@
+# AI Tool Radar - Backend Production Tasks
+
+Estado: Active
+Ultima actualizacion: 2026-02-22
+Owner: Jorge
+
+---
+
+## Objetivo
+
+Checklist de implementación para llevar el backend a un estado funcional y production-ready, ejecutando tasks pequeñas, verificables y commiteables una a una.
+
+Regla de trabajo:
+- Hacer **una task cada vez**
+- Verificar
+- Marcar como completada
+- Commit con mensaje corto y claro
+
+---
+
+## Estado actual (ya completado)
+
+- [x] Estructura base FastAPI creada (`backend/` + `backend/api/router.py` + `backend/api/routers/*`)
+- [x] Dependencias base instaladas con `uv`
+- [x] Config + DB client base
+- [x] Modelos internos + CRUD + wrapper RPC
+- [x] `embedding_service`, `search_service`, `chat_service` baseline
+- [x] `POST /v1/chat` baseline
+- [x] Refactor de estructura (`api/ -> backend`, eliminación de `app/`)
+
+---
+
+## Fase A - Base técnica y calidad
+
+### T10. Tooling config real (ruff, mypy, pytest, pre-commit)
+
+- [x] Estado: completada
+- Objetivo:
+  - Configurar `ruff`, `mypy`, `pytest` en `backend/pyproject.toml`
+  - Añadir `.pre-commit-config.yaml`
+- Criterios de aceptación:
+  - `ruff check backend`
+  - `pytest` (aunque no haya tests aún, sin fallo de config)
+  - `mypy backend` (configurado, aunque se relaxen reglas al inicio)
+- Commit sugerido:
+  - `Add backend lint and test tooling config`
+
+### T11. Errores de dominio + handlers FastAPI
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Crear excepciones de dominio reutilizables
+  - Mapear errores a respuestas HTTP consistentes
+- Criterios de aceptación:
+  - Los services no lanzan `HTTPException` directamente
+  - Respuestas de error con estructura consistente
+- Commit sugerido:
+  - `Add API error handling`
+
+### T12. Logging base con Loguru (simple)
+
+- [ ] Estado: pendiente
+- Decision:
+  - Usar **Loguru** de forma simple, sin configuración compleja ni wrappers innecesarios.
+- Implementación:
+  - Instalar con `uv add loguru`
+  - Logs básicos por request y por etapa crítica (`chat`, `ingest`, `search`, `embed`)
+- Criterios de aceptación:
+  - Logs visibles y legibles en local
+  - Sin duplicación de logs ni configuración extraña
+- Commit sugerido:
+  - `Add simple logging with loguru`
+
+---
+
+## Fase B - Providers reales (HTTP/AI)
+
+### T13. Provider real de embeddings (reemplazar stub)
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Mantener interfaz `EmbeddingsProvider`
+  - Implementar provider real configurable
+- Criterios de aceptación:
+  - `search_service` y `embedding_service` no cambian de firma
+  - Errores tipados / controlados
+- Commit sugerido:
+  - `Implement real embeddings provider`
+
+### T14. Provider Jina (scraping)
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Añadir `httpx` con `uv add httpx` (si no se usa ya explícitamente)
+  - Implementar provider `backend/providers/jina.py`
+- Criterios de aceptación:
+  - Timeouts explícitos
+  - Error tipado si falla
+- Commit sugerido:
+  - `Add Jina scraping provider`
+
+### T15. Fallback OG metadata
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Implementar `backend/providers/og_fallback.py`
+- Criterios de aceptación:
+  - Devuelve metadata mínima usable para clasificación
+- Commit sugerido:
+  - `Add OG fallback provider`
+
+### T16. Provider de clasificación (pydantic-ai o stub estructurado)
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Implementar `backend/providers/classifier_agent.py`
+  - Output estructurado validado
+- Criterios de aceptación:
+  - `classification_service` puede consumirlo sin parsing manual ad-hoc
+- Commit sugerido:
+  - `Add classifier provider contract`
+
+---
+
+## Fase C - Ingestión end-to-end
+
+### T17. `classification_service.py`
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Orquestar clasificación y fallback de modelo/provider
+- Criterios de aceptación:
+  - Resultado estructurado con metadata de ejecución
+- Commit sugerido:
+  - `Add classification service`
+
+### T18. `ingestion_service.py` (pipeline completo)
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - URL normalize
+  - crear `ingestion` (`partial`)
+  - scraping + fallback
+  - clasificación
+  - persist `resource` + `resource_source`
+  - embedding obligatorio
+  - cierre `ingestion`
+- Criterios de aceptación:
+  - Flujo E2E con mocks de providers
+  - Estados correctos: `success`, `partial_failed`, `failed`
+- Commit sugerido:
+  - `Implement ingestion pipeline service`
+
+### T19. Endpoint `POST /v1/ingest`
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Router delgado para ingestión
+- Criterios de aceptación:
+  - Respuesta con `ingestion_id`, `resource_id`, `status`
+  - Status HTTP `200` (sincrono)
+- Commit sugerido:
+  - `Add ingest endpoint`
+
+### T20. Dedupe e idempotencia v1
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Reglas por `canonical_url` / `normalized_name`
+  - No duplicar `resource_sources`
+- Criterios de aceptación:
+  - Reintentos de misma URL no duplican filas
+- Commit sugerido:
+  - `Add ingestion dedupe rules`
+
+---
+
+## Fase D - Catálogo (`resources`)
+
+### T21. `GET /v1/resources` (listado + filtros + paginación)
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Filtros funcionales
+  - Paginación estable
+- Commit sugerido:
+  - `Add resources listing endpoint`
+
+### T22. `GET /v1/resources/{id}` (detalle)
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - `404` correcto si no existe
+- Commit sugerido:
+  - `Add resource detail endpoint`
+
+### T23. `PATCH /v1/resources/{id}` (edición manual)
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Persiste cambios
+  - Trigger de DB marca `needs_reembed` cuando corresponda
+- Commit sugerido:
+  - `Add resource update endpoint`
+
+---
+
+## Fase E - Chat / Search (finalizar contrato)
+
+### T24. Endurecer `search_service`
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Fallback controlado
+  - Trazabilidad de fallback
+  - Validación de resultados RPC
+- Criterios de aceptación:
+  - Chat no rompe si falla provider de embeddings o RPC
+- Commit sugerido:
+  - `Harden hybrid search service`
+
+### T25. Mejorar `chat_service`
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Respuesta con justificación breve basada en match semántico + filtros
+- Criterios de aceptación:
+  - Respuesta útil y consistente
+- Commit sugerido:
+  - `Improve chat response generation`
+
+### T26. Cerrar contrato final de `POST /v1/chat`
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Payload request/response estable
+  - Errores controlados
+- Commit sugerido:
+  - `Finalize chat endpoint contract`
+
+---
+
+## Fase F - Tests (production-ready mínimo)
+
+### T27. `backend/tests/conftest.py` + fixtures compartidos
+
+- [ ] Estado: pendiente
+- Nota:
+  - Revisar siempre `conftest.py` antes de crear tests nuevos (regla del proyecto)
+- Criterios de aceptación:
+  - Fixtures reutilizables para app, db y providers mockeados
+- Commit sugerido:
+  - `Add pytest fixtures and conftest`
+
+### T28. Integration tests `/health` y `/chat`
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Status codes y payloads validados
+- Commit sugerido:
+  - `Add health and chat integration tests`
+
+### T29. Integration tests `/ingest`
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Casos `success`, `partial_failed`, `failed`
+- Commit sugerido:
+  - `Add ingest integration tests`
+
+### T30. Unit tests de services y utils
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Cobertura de lógica crítica (`text_builder`, `text_hash`, `search_service`, `embedding_service`)
+- Commit sugerido:
+  - `Add service and utility unit tests`
+
+---
+
+## Fase G - Hardening final (operación)
+
+### T31. Timeouts y retries configurables en providers
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Sin defaults implícitos peligrosos
+- Commit sugerido:
+  - `Configure provider timeouts and retries`
+
+### T32. Observabilidad mínima de negocio
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Eventos/logs útiles: `ingestion_started`, `embedding_failed`, `hybrid_search_fallback_text_only`, etc.
+- Criterios de aceptación:
+  - Una ingestión fallida se puede diagnosticar desde logs
+- Commit sugerido:
+  - `Add ingestion and search observability events`
+
+### T33. Seguridad básica API
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - CORS (si aplica)
+  - defaults seguros
+  - no exponer errores sensibles
+- Criterios de aceptación:
+  - Configuración razonable para entorno de desarrollo y producción
+- Commit sugerido:
+  - `Add API security defaults`
+
+### T34. Runbook backend
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Documentar arranque local, env vars, comandos `uv`, tests, lint
+- Criterios de aceptación:
+  - Otro dev puede levantar backend sin ayuda
+- Commit sugerido:
+  - `Add backend runbook`
+
+### T35. CI básica (lint + tests)
+
+- [ ] Estado: pendiente
+- Criterios de aceptación:
+  - Pipeline ejecuta lint y tests
+- Commit sugerido:
+  - `Add backend CI checks`
+
+---
+
+## Milestone M1 (API funcional como se quiere)
+
+M1 se considera completado cuando:
+
+- [ ] `GET /v1/health` OK
+- [ ] `POST /v1/chat` usa hybrid search real
+- [ ] `POST /v1/ingest` end-to-end (`success` / `partial_failed` / `failed`)
+- [ ] `GET /v1/resources` / `GET /v1/resources/{id}` / `PATCH /v1/resources/{id}`
+- [ ] Tests de integración principales
+- [ ] Logging simple con Loguru
+- [ ] Providers reales mínimos (embeddings + Jina)
+
+---
+
+## Orden recomendado de ejecución (próximas 5 tasks)
+
+1. T10 - Tooling config real
+2. T11 - Errores de dominio + handlers
+3. T12 - Logging simple con Loguru
+4. T13 - Provider real de embeddings
+5. T14 - Provider Jina (scraping)
