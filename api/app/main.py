@@ -3,20 +3,26 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.router import api_router
+from app.core.config import get_settings
+from app.db.client import close_db_client, init_db_client
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Handle application startup and shutdown lifecycle."""
+    settings = get_settings()
+    if settings.supabase_url and settings.supabase_service_role_key:
+        await init_db_client(settings)
     yield
+    await close_db_client()
 
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
-    app = FastAPI(title="AI Tool Radar API", version="0.1.0", lifespan=lifespan)
-    app.include_router(api_router, prefix="/v1")
+    settings = get_settings()
+    app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+    app.include_router(api_router, prefix=settings.api_prefix)
     return app
 
 
 app = create_app()
-
