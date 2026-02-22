@@ -268,7 +268,7 @@ Regla de trabajo:
 
 ### T30. Unit tests de services y utils
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Cobertura de lógica crítica (`text_builder`, `text_hash`, `search_service`, `embedding_service`)
 - Commit sugerido:
