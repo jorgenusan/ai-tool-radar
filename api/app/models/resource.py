@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+class Resource(BaseModel):
+    """Internal resource model."""
+
+    id: UUID
+    name: str
+    normalized_name: str
+    canonical_url: str
+    domain: str
+    resource_type: str
+    main_categories: list[str] = Field(default_factory=list)
+    subcategories: list[str] = Field(default_factory=list)
+    short_description: str
+    long_description: str | None = None
+    use_cases: list[str] = Field(default_factory=list)
+    technical_level: str | None = None
+    business_model: str | None = None
+    stack_detected: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    logo_url: str | None = None
+    github_url: str | None = None
+    status: str = "active"
+    confidence_score: float | None = None
+    needs_review: bool = False
+    review_status: str = "auto_published"
+    needs_reembed: bool = False
+    taxonomy_version: str = "v1"
+    llm_model: str | None = None
+    prompt_version: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class ResourceCreate(BaseModel):
+    """Payload for resource creation/upsert."""
+
+    name: str
+    normalized_name: str
+    canonical_url: str
+    domain: str
+    resource_type: str
+    main_categories: list[str]
+    subcategories: list[str] = Field(default_factory=list)
+    short_description: str
+    long_description: str | None = None
+    use_cases: list[str] = Field(default_factory=list)
+    technical_level: str | None = None
+    business_model: str | None = None
+    stack_detected: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    logo_url: str | None = None
+    github_url: str | None = None
+    confidence_score: float | None = None
+    needs_review: bool = False
+    review_status: str = "auto_published"
+    needs_reembed: bool = False
+    taxonomy_version: str = "v1"
+    llm_model: str | None = None
+    prompt_version: str | None = None
+
+
+class ResourceUpdate(BaseModel):
+    """Patch payload for resource updates."""
+
+    name: str | None = None
+    main_categories: list[str] | None = None
+    subcategories: list[str] | None = None
+    short_description: str | None = None
+    long_description: str | None = None
+    use_cases: list[str] | None = None
+    technical_level: str | None = None
+    business_model: str | None = None
+    stack_detected: list[str] | None = None
+    tags: list[str] | None = None
+    status: str | None = None
+    needs_review: bool | None = None
+    review_status: str | None = None
+
+
+class ResourceSourceCreate(BaseModel):
+    """Payload for resource source creation."""
+
+    resource_id: UUID
+    source_url: str
+    source_type: str = "manual"
+    source_title: str | None = None
+    is_primary: bool = False
+
