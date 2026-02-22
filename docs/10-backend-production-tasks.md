@@ -59,7 +59,7 @@ Regla de trabajo:
 
 ### T12. Logging base con Loguru (simple)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Decision:
   - Usar **Loguru** de forma simple, sin configuración compleja ni wrappers innecesarios.
 - Implementación:
