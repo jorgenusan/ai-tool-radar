@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends
-from supabase import AsyncClient
+from typing import Any
 
-from backend.config import Settings, get_settings
+from fastapi import APIRouter, Depends
+
+from backend.config import get_settings
 from backend.db.client import get_db
 from backend.models.chat import ChatRequest, ChatResponse
 from backend.providers.embeddings import EmbeddingsProvider
@@ -12,10 +13,10 @@ router = APIRouter(prefix="/chat")
 
 @router.post("", response_model=ChatResponse)
 async def chat(
-    request: ChatRequest,
-    db: AsyncClient = Depends(get_db),
-    settings: Settings = Depends(get_settings),
+    payload: ChatRequest,
+    db: Any = Depends(get_db),
 ) -> ChatResponse:
     """Handle chat requests using baseline hybrid search."""
+    settings = get_settings()
     provider = EmbeddingsProvider(settings)
-    return await run_chat(db, request=request, embeddings_provider=provider)
+    return await run_chat(db, request=payload, embeddings_provider=provider)

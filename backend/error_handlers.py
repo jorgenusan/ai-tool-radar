@@ -21,16 +21,3 @@ def register_error_handlers(app: FastAPI) -> None:
                 }
             },
         )
-
-    @app.exception_handler(Exception)
-    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-        return JSONResponse(
-            status_code=500,
-            content={
-                "error": {
-                    "code": "internal_server_error",
-                    "message": "Unexpected server error",
-                    "path": request.url.path,
-                }
-            },
-        )

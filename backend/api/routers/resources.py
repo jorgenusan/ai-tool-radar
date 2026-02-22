@@ -1,7 +1,7 @@
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from supabase import AsyncClient
 
 from backend.db.client import get_db
 from backend.models.resource import Resource, ResourceListResponse, ResourceUpdate
@@ -12,7 +12,7 @@ router = APIRouter(prefix="/resources")
 
 @router.get("", response_model=ResourceListResponse)
 async def resources_list(
-    db: AsyncClient = Depends(get_db),
+    db: Any = Depends(get_db),
     main_category: str | None = Query(default=None),
     business_model: str | None = Query(default=None),
     technical_level: str | None = Query(default=None),
@@ -33,7 +33,7 @@ async def resources_list(
 @router.get("/{resource_id}", response_model=Resource)
 async def resources_detail(
     resource_id: UUID,
-    db: AsyncClient = Depends(get_db),
+    db: Any = Depends(get_db),
 ) -> Resource:
     """Return a single resource by ID."""
     return await get_resource(db, resource_id=resource_id)
@@ -43,7 +43,7 @@ async def resources_detail(
 async def resources_update(
     resource_id: UUID,
     payload: ResourceUpdate,
-    db: AsyncClient = Depends(get_db),
+    db: Any = Depends(get_db),
 ) -> Resource:
     """Update a resource by ID."""
     return await update_resource(db, resource_id=resource_id, payload=payload)
