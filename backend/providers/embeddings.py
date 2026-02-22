@@ -99,19 +99,27 @@ class EmbeddingsProvider:
         }
         payload = {"model": model, "input": text}
 
-        try:
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.post(
-                    "https://api.openai.com/v1/embeddings",
-                    headers=headers,
-                    json=payload,
-                )
-            response.raise_for_status()
-        except httpx.HTTPError as exc:
+        max_attempts = max(self._settings.embeddings_max_retries, 0) + 1
+        last_error: Exception | None = None
+        response: httpx.Response | None = None
+        for _attempt in range(max_attempts):
+            try:
+                async with httpx.AsyncClient(timeout=timeout) as client:
+                    response = await client.post(
+                        "https://api.openai.com/v1/embeddings",
+                        headers=headers,
+                        json=payload,
+                    )
+                response.raise_for_status()
+                break
+            except httpx.HTTPError as exc:
+                last_error = exc
+                response = None
+        if response is None:
             raise ProviderError(
                 "OpenAI embeddings request failed",
                 code="openai_embeddings_error",
-            ) from exc
+            ) from last_error
 
         body = response.json()
         data = body.get("data")

@@ -30,12 +30,23 @@ class JinaProvider:
             headers["Authorization"] = f"Bearer {self._settings.jina_api_key}"
 
         timeout = httpx.Timeout(self._settings.jina_timeout_seconds)
-        try:
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.get(reader_url, headers=headers)
-            response.raise_for_status()
-        except httpx.HTTPError as exc:
-            raise ProviderError("Jina scraping request failed", code="jina_request_failed") from exc
+        max_attempts = max(self._settings.jina_max_retries, 0) + 1
+        last_error: Exception | None = None
+        response: httpx.Response | None = None
+        for _attempt in range(max_attempts):
+            try:
+                async with httpx.AsyncClient(timeout=timeout) as client:
+                    response = await client.get(reader_url, headers=headers)
+                response.raise_for_status()
+                break
+            except httpx.HTTPError as exc:
+                last_error = exc
+                response = None
+        if response is None:
+            raise ProviderError(
+                "Jina scraping request failed",
+                code="jina_request_failed",
+            ) from last_error
 
         content = response.text.strip()
         if not content:

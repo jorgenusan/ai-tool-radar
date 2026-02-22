@@ -18,9 +18,12 @@ class Settings(BaseSettings):
     embedding_model: str = "openai:text-embedding-3-small"
     openai_api_key: str = ""
     embeddings_timeout_seconds: float = 15.0
+    embeddings_max_retries: int = 1
     allow_stub_embeddings_fallback: bool = True
     jina_api_key: str = ""
     jina_timeout_seconds: float = 20.0
+    jina_max_retries: int = 1
+    cors_allow_origins: str = ""
 
 
 @lru_cache

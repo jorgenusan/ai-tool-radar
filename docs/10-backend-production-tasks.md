@@ -280,7 +280,7 @@ Regla de trabajo:
 
 ### T31. Timeouts y retries configurables en providers
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Criterios de aceptación:
   - Sin defaults implícitos peligrosos
 - Commit sugerido:
