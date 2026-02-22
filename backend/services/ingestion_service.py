@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from loguru import logger
 from supabase import AsyncClient
 
 from backend.config import Settings
@@ -50,6 +51,7 @@ async def run_ingestion(
         Ingestion response with final status and identifiers.
     """
     canonical_url, domain = canonicalize_url(request.url)
+    logger.info("ingestion_started url={} canonical_url={}", request.url, canonical_url)
     ingestion_row = await ingestion_crud.create(
         db,
         IngestionCreate(input_url=request.url, status="partial"),
@@ -66,6 +68,11 @@ async def run_ingestion(
         try:
             content = await effective_og.fetch_metadata_text(canonical_url)
         except Exception as exc:
+            logger.warning(
+                "ingestion_scrape_failed canonical_url={} error={}",
+                canonical_url,
+                str(exc),
+            )
             failed = await ingestion_crud.update_status(
                 db,
                 ingestion_row.id,
@@ -96,6 +103,11 @@ async def run_ingestion(
     if result.is_duplicate and result.duplicate_of_name:
         existing_resource = await resource_crud.get_by_normalized_name(db, result.duplicate_of_name)
         if existing_resource:
+            logger.info(
+                "ingestion_duplicate_detected canonical_url={} resource_id={}",
+                canonical_url,
+                str(existing_resource.id),
+            )
             await resource_source_crud.create_if_missing(
                 db,
                 ResourceSourceCreate(
@@ -170,6 +182,12 @@ async def run_ingestion(
         embeddings_provider=effective_embeddings,
     )
     final_status = "success" if embedding_result.ok else "partial_failed"
+    logger.info(
+        "ingestion_finished ingestion_id={} resource_id={} status={}",
+        str(ingestion_row.id),
+        str(resource_row.id),
+        final_status,
+    )
     updated_ingestion = await ingestion_crud.update_status(
         db,
         ingestion_row.id,

@@ -288,7 +288,7 @@ Regla de trabajo:
 
 ### T32. Observabilidad mínima de negocio
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Eventos/logs útiles: `ingestion_started`, `embedding_failed`, `hybrid_search_fallback_text_only`, etc.
 - Criterios de aceptación:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from loguru import logger
 from supabase import AsyncClient
 
 from backend.crud.resource import resource as resource_crud
@@ -32,6 +33,7 @@ async def search_hybrid(
             query_embedding_model=embeddings_provider.model_name,
         )
     except Exception:
+        logger.warning("hybrid_search_fallback_text_only query={}", query[:120])
         main_category = filters.main_categories[0] if filters and filters.main_categories else None
         business_model = filters.business_model if filters else None
         technical_level = filters.technical_level if filters else None
