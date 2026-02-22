@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from supabase import AsyncClient, acreate_client
 
-from app.core.config import Settings
+from app.config import Settings
 
 _db_client: AsyncClient | None = None
 
@@ -27,8 +27,12 @@ def get_db_client() -> AsyncClient:
     return _db_client
 
 
+def get_db() -> AsyncClient:
+    """FastAPI dependency alias for the initialized Supabase client."""
+    return get_db_client()
+
+
 async def close_db_client() -> None:
     """Close the shared Supabase client if available."""
     global _db_client
     _db_client = None
-

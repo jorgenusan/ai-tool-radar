@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.router import api_router
-from app.core.config import get_settings
+from app.config import get_settings
 from app.db.client import close_db_client, init_db_client
 
 

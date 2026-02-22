@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 
-from app.core.config import Settings
+from app.config import Settings
 
 EMBEDDING_DIMENSION = 1536
 
@@ -28,4 +28,3 @@ class EmbeddingsProvider:
                 if len(values) == EMBEDDING_DIMENSION:
                     break
         return values
-
