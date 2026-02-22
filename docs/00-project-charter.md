@@ -59,14 +59,13 @@ Razon: minimiza complejidad inicial y permite validar utilidad real sin bloquear
 
 ### 6.2 Arquitectura MVP
 
-- [x] n8n + Supabase + Frontend (recomendado para velocidad).
-- [ ] Backend Python (FastAPI) + Supabase + Frontend.
-- [ ] Hibrido: n8n orquesta, servicio Python para parsing/validacion.
+- [ ] n8n + Supabase + Frontend.
+- [x] Backend Python (FastAPI) + Supabase + Frontend.
 
-Decision: n8n + Supabase + frontend para MVP.
+Decision: FastAPI + pydantic-ai + Supabase + Next.js (ver ADR-006).
 
-Razon: reduce tiempo a primer flujo funcional.  
-Nota de evolucion: evaluar arquitectura hibrida cuando aparezca logica compleja de parsing/validacion/versionado de prompts (n8n orquesta y servicio Python encapsula logica critica).
+Razon: la logica de clasificacion, guardrails y versionado de prompts requiere codigo
+testeable. n8n descartado antes de implementar. Ver docs/08-backend-architecture.md.
 
 ### 6.3 Modelo de clasificacion
 

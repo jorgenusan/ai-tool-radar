@@ -14,11 +14,10 @@ Mantener visibles las preguntas abiertas que pueden bloquear calidad, coste o pl
 
 - Prioridad: Alta
 - Impacto: coste, latencia, calidad de clasificacion
-- Decision pendiente:
-  - proveedor/modelo primario
-  - fallback model
-  - presupuesto mensual objetivo
-- Due date sugerida: antes de T-013
+- Estado: Parcialmente resuelto — 2026-02-22
+- Decision: pydantic-ai abstrae el proveedor. Modelo configurable via LLM_MODEL en .env.
+  Default: anthropic:claude-sonnet-4-6. Fallback: anthropic:claude-haiku-4-5-20251001.
+- Pendiente: confirmar presupuesto mensual objetivo antes de T-013.
 
 ### Q-002 Umbral de `confidence_score`
 
@@ -59,10 +58,9 @@ Mantener visibles las preguntas abiertas que pueden bloquear calidad, coste o pl
 
 - Prioridad: Media
 - Impacto: plazo sprint 4
-- Decision pendiente:
-  - endpoint simple en backend/n8n
-  - o integracion directa en frontend con query layer
-- Due date sugerida: antes de T-040
+- Estado: Resuelto — 2026-02-22
+- Decision: endpoint POST /v1/chat en FastAPI. chat_service traduce query a filtros
+  Supabase + full-text. Sin RAG en MVP. Agente pydantic-ai simple para intent parsing.
 
 ## 3. Riesgos de inconsistencia detectados (sanity check)
 

@@ -45,25 +45,28 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Criterio de aceptacion:
   - Migracion ejecuta sin errores en entorno limpio.
 
-### T-003 Provisionar n8n self-hosted
+### T-003 Inicializar proyecto FastAPI con uv
 
 - Prioridad: `P0`
 - Estimacion: `S`
 - Dependencias: ninguna
 - Entregable:
-  - Instancia n8n accesible.
+  - Monorepo reorganizado: frontend/ + api/
+  - api/ con uv init, dependencias instaladas, estructura de directorios creada.
+  - GET /healthz responde 200.
 - Criterio de aceptacion:
-  - Se puede ejecutar workflow de prueba.
+  - `uv run uvicorn app.main:app` arranca sin errores.
 
 ## 3.2 Ingestion Pipeline
 
-### T-010 Workflow `manual_url_ingestion` (estructura base)
+### T-010 Endpoint POST /v1/ingest (estructura base)
 
 - Prioridad: `P0`
 - Estimacion: `M`
 - Dependencias: T-002, T-003
 - Entregable:
-  - Flujo n8n trigger -> normalizacion -> persistencia inicial ingestion.
+  - Router, service e ingestion CRUD basico.
+  - Al recibir URL: normaliza, crea registro en `ingestions` con status=partial.
 - Criterio de aceptacion:
   - Al enviar URL valida se crea registro en `ingestions`.
 
@@ -87,15 +90,17 @@ Traducir el scope MVP a tareas ejecutables, priorizadas y verificables.
 - Criterio de aceptacion:
   - >= 85% de URLs de prueba producen texto util.
 
-### T-013 Integrar llamada LLM con JSON estricto
+### T-013 Integrar agente de clasificacion (pydantic-ai)
 
 - Prioridad: `P0`
 - Estimacion: `M`
 - Dependencias: T-012
 - Entregable:
-  - Prompt v1 + parser de salida JSON.
+  - classification_agent con tools: save_tool, save_source, close_ingestion.
+  - System prompt v1 con taxonomia y guardrails.
+  - Mock del agente para tests.
 - Criterio de aceptacion:
-  - Salida valida de schema en >= 90% de corridas de prueba.
+  - Tool correctamente clasificada en >= 90% de corridas de prueba con URLs reales.
 
 ### T-014 Validacion taxonomia y guardrails
 

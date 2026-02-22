@@ -20,17 +20,17 @@ Validar que el producto resuelve el problema principal: guardar, clasificar y re
 ### 3.1 Ingestion y procesamiento
 
 - Entrada manual de URL.
-- Workflow automatizado de extraction + clasificacion LLM.
+- Pipeline automatizado de extraccion + clasificacion LLM.
 - Validacion de schema y taxonomia cerrada.
-- Guardado en Supabase (`tools`, `tool_sources`, `ingestions`).
+- Guardado en Supabase (`resources`, `resource_sources`, `ingestions`).
 - Dedupe basico por URL canonica y nombre normalizado.
 
 ### 3.2 Catalogo y consulta
 
-- Listado de tools.
+- Listado de resources.
 - Filtros por categoria/subcategoria.
 - Busqueda full-text.
-- Vista detalle de cada tool.
+- Vista detalle de cada resource.
 
 ### 3.3 Calidad y control
 
@@ -84,9 +84,10 @@ Validar que el producto resuelve el problema principal: guardar, clasificar y re
 ## 8. Dependencias
 
 - Supabase (DB + opcional auth).
-- n8n self-hosted para orquestacion.
-- Proveedor LLM (OpenAI/Claude u otro).
-- Frontend (Next.js actual del repo).
+- FastAPI + pydantic-ai (backend, reemplaza n8n — ver ADR-006).
+- Proveedor LLM: Anthropic / OpenAI / Gemini (configurable via .env).
+- Jina AI (scraping de URLs).
+- Next.js (frontend, en frontend/ del monorepo).
 
 ## 9. Riesgos MVP y plan de contencion
 

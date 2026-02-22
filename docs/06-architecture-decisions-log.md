@@ -22,11 +22,11 @@ Registrar decisiones tecnicas clave, su racional y el criterio para revisarlas.
 ### ADR-002 Orquestacion MVP
 
 - Fecha: 2026-02-20
-- Estado: Accepted
-- Decision: n8n + Supabase + frontend.
-- Racional: velocidad de iteracion y menor coste de arranque.
-- Consecuencia: parte de la logica queda en workflows (menos testable que codigo puro).
-- Trigger de revision: logica de parsing/validacion crece y dificulta mantenimiento.
+- Estado: Superseded por ADR-006
+- Decision original: n8n + Supabase + frontend.
+- Motivo de cambio: la logica de clasificacion, guardrails y versionado de prompts no
+  es mantenible ni testeable en nodos visuales. El trigger de revision se alcanzo antes
+  de escribir codigo.
 
 ### ADR-003 Estrategia de clasificacion
 
@@ -54,6 +54,23 @@ Registrar decisiones tecnicas clave, su racional y el criterio para revisarlas.
 - Racional: full-text + filtros cubre fase inicial con menor complejidad/coste.
 - Consecuencia: algunas queries semanticas tendran precision limitada al inicio.
 - Trigger de activacion: catalogo > 150 tools o consultas ambiguas recurrentes.
+
+### ADR-006 Backend: FastAPI + pydantic-ai
+
+- Fecha: 2026-02-22
+- Estado: Accepted
+- Decision: FastAPI + pydantic-ai + Supabase + Next.js (frontend separado).
+- Racional:
+  - Pipeline de ingestion es I/O puro y logica de negocio testeable: FastAPI es el fit natural.
+  - pydantic-ai cubre Anthropic, OpenAI y Gemini de forma nativa; cambio de proveedor via .env.
+  - LangChain descartado: abstraccion costosa, API historicamente inestable.
+  - LangGraph descartado para MVP: no hay grafo de estados complejo; revisitar si la logica
+    del agente crece a bifurcaciones o multi-agente.
+  - LiteLLM descartado: pydantic-ai ya abstrae los proveedores objetivo sin intermediarios.
+- Consecuencia: requiere reorganizar el repo (frontend/ + api/).
+- Trigger de revision: si se necesita routing a >3 proveedores exoticos o proxy centralizado
+  de costes → evaluar LiteLLM como capa de infra.
+- Referencia: docs/08-backend-architecture.md
 
 ## 3. Regla de cambio de decisiones
 

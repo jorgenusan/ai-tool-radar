@@ -200,34 +200,35 @@ Registrar eventos:
 - `review_resolved`
 - `search_executed`
 
-## 12. Mapeo a implementacion n8n (alto nivel)
+## 12. Mapeo a implementacion FastAPI (alto nivel)
 
-Workflow 1: `manual_url_ingestion`
+Ver docs/08-backend-architecture.md para el detalle completo.
 
-1. Webhook trigger (POST desde frontend).
-2. Function node: validacion y normalizacion de URL.
-3. Supabase node: crear registro `ingestions` con `status = partial`.
-4. Jina AI node (Read): scrape URL → markdown limpio.
-5. Supabase node: obtener lista de `normalized_names` existentes.
-6. AI Agent node:
-   - System prompt: taxonomia v1 + reglas de clasificacion + guardrails.
-   - Contexto: markdown + normalized_names.
-   - Tool `save_tool`: upsert en `tools`.
-   - Tool `save_source`: insert en `tool_sources`.
-   - Tool `close_ingestion`: actualizar `ingestions` a `success` o `failed`.
+Terminologia: en el codigo, los recursos catalogados se llaman **Resource** (no "tool").
+"Tool" sin contexto = agent tool (funcion del LLM en pydantic-ai).
 
-Workflow 2: `review_queue_sync`
+Endpoint 1: `POST /v1/ingest`
 
-1. Cron trigger.
-2. Supabase query: `tools where needs_review = true`.
-3. Publicar lista para UI/admin panel.
+1. Router valida IngestRequest.
+2. ingestion_service: normaliza URL, crea registro ingestions (status=partial).
+3. scraper.jina: fetch markdown → fallback og si falla.
+4. crud.resource.get_normalized_names(): lista para contexto de dedupe.
+5. classification_agent (pydantic-ai):
+   - result_type=ClassificationResult (Pydantic, validado automaticamente).
+   - Agent tool check_name_exists: consulta de lectura para razonar sobre duplicados.
+6. ingestion_service: persiste Resource, ResourceSource, cierra Ingestion.
+7. Devuelve IngestResponse.
 
-Workflow 3: `search_assist` (opcional MVP tardio)
+Endpoint 2: `GET /v1/resources`
 
-1. Webhook query (POST desde frontend chat).
-2. Function node: parse basico de intencion y filtros.
-3. Supabase node: full-text search + filtros metadata.
-4. Function node: formateo respuesta shortlist.
+- Filtros por main_categories, subcategories, business_model, technical_level.
+- Full-text search sobre name, short_description, long_description.
+- Paginacion.
+
+Endpoint 3: `POST /v1/chat`
+
+- chat_service: parse de intencion, traduccion a filtros Supabase + full-text.
+- Devuelve shortlist de resources con justificacion.
 
 ## 13. SLOs operativos iniciales (internos)
 
