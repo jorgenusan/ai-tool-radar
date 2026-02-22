@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from supabase import AsyncClient
 
-from app.models.chat import ChatRequest, ChatResponse
-from app.providers.embeddings import EmbeddingsProvider
-from app.services.search_service import search_hybrid
+from backend.models.chat import ChatRequest, ChatResponse
+from backend.providers.embeddings import EmbeddingsProvider
+from backend.services.search_service import search_hybrid
 
 
 async def run_chat(

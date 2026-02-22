@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routers import chat, health, ingest, resources
+from backend.api.routers import chat, health, ingest, resources
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from supabase import AsyncClient
 
-from app.models.resource import ResourceSourceCreate
+from backend.models.resource import ResourceSourceCreate
 
 
 class CRUDResourceSource:

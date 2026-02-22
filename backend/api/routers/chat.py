@@ -2,11 +2,11 @@ from fastapi import APIRouter
 from fastapi import Depends
 from supabase import AsyncClient
 
-from app.config import Settings, get_settings
-from app.db.client import get_db
-from app.models.chat import ChatRequest, ChatResponse
-from app.providers.embeddings import EmbeddingsProvider
-from app.services.chat_service import run_chat
+from backend.config import Settings, get_settings
+from backend.db.client import get_db
+from backend.models.chat import ChatRequest, ChatResponse
+from backend.providers.embeddings import EmbeddingsProvider
+from backend.services.chat_service import run_chat
 
 router = APIRouter(prefix="/chat")
 

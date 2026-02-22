@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 
-from app.config import Settings
+from backend.config import Settings
 
 EMBEDDING_DIMENSION = 1536
 

@@ -4,12 +4,12 @@ from datetime import UTC, datetime
 
 from supabase import AsyncClient
 
-from app.crud.tool_embedding import tool_embedding
-from app.models.embedding import EmbeddingUpsertResult, ToolEmbeddingUpsert
-from app.models.resource import Resource
-from app.providers.embeddings import EMBEDDING_DIMENSION, EmbeddingsProvider
-from app.utils.text_builder import build_embedded_text
-from app.utils.text_hash import sha256_text
+from backend.crud.tool_embedding import tool_embedding
+from backend.models.embedding import EmbeddingUpsertResult, ToolEmbeddingUpsert
+from backend.models.resource import Resource
+from backend.providers.embeddings import EMBEDDING_DIMENSION, EmbeddingsProvider
+from backend.utils.text_builder import build_embedded_text
+from backend.utils.text_hash import sha256_text
 
 
 async def upsert_resource_embedding(
