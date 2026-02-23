@@ -18,9 +18,10 @@ interface CommandCenterProps {
   onFilterChange: (filters: any) => void;
   availableCategories: string[];
   onResourceAdded: () => void;
+  onSearchResults?: (results: any[] | null) => void;
 }
 
-export function CommandCenter({ filters, onFilterChange, availableCategories, onResourceAdded }: CommandCenterProps) {
+export function CommandCenter({ filters, onFilterChange, availableCategories, onResourceAdded, onSearchResults }: CommandCenterProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -33,7 +34,10 @@ export function CommandCenter({ filters, onFilterChange, availableCategories, on
 
   const handleCommand = async () => {
     const input = inputValue.trim();
-    if (!input) return;
+    if (!input) {
+      if (onSearchResults) onSearchResults(null);
+      return;
+    }
 
     setIsLoading(true);
     
@@ -79,18 +83,18 @@ export function CommandCenter({ filters, onFilterChange, availableCategories, on
         body: JSON.stringify({ 
           query,
           filters: {
-            main_category: filters.main_categories.length > 0 ? filters.main_categories[0] : undefined,
+            main_categories: filters.main_categories.length > 0 ? filters.main_categories : undefined,
           },
-          limit: 5
+          limit: 10
         }),
       });
 
       const data = await response.json();
       if (response.ok) {
         setStatusMessage(`SUCCESS> ${data.results.length} MATCHES_FOUND. RESPONSE_READY.`);
-        // Note: Here we would typically update a central chat state or context 
-        // to display the data.answer and data.results in the UI.
-        console.log("Chat Response:", data);
+        if (onSearchResults) {
+          onSearchResults(data.results);
+        }
       } else {
         setStatusMessage(`ERROR> ${data.detail || "CHAT_FAILED"}`);
       }
