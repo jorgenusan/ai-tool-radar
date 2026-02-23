@@ -173,7 +173,9 @@ export function CommandCenter({ filters, onFilterChange, availableCategories }: 
           size="xs" 
           className={cn(
             "font-mono transition-colors",
-            filters.main_categories.length === 0 ? "border-accent bg-accent-dim text-accent" : "text-text-dim"
+            filters.main_categories.length === 0 
+              ? "border-accent bg-accent-dim text-accent hover:text-white" 
+              : "text-text-dim hover:text-white"
           )}
           onClick={() => onFilterChange({ ...filters, main_categories: [] })}
         >
@@ -187,7 +189,9 @@ export function CommandCenter({ filters, onFilterChange, availableCategories }: 
             onClick={() => toggleCategory(cat)}
             className={cn(
               "font-mono transition-colors uppercase",
-              filters.main_categories.includes(cat) ? "border-accent bg-accent-dim text-accent" : "text-text-dim"
+              filters.main_categories.includes(cat) 
+                ? "border-accent bg-accent-dim text-accent hover:text-white" 
+                : "text-text-dim hover:text-white"
             )}
           >
             [{cat.replace('-', '_')}]
@@ -210,7 +214,7 @@ export function CommandCenter({ filters, onFilterChange, availableCategories }: 
 
       {/* CALIBRATION PANEL (EXPANDABLE) */}
       {isExpanded && (
-        <div className="grid w-full grid-cols-1 gap-8 border border-border-main bg-surface p-6 sm:grid-cols-3 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="grid w-full grid-cols-1 gap-12 border border-border-main bg-surface p-8 sm:grid-cols-[160px_1fr_180px] animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex flex-col gap-4">
             <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">Resource_Type</span>
             <div className="flex flex-col gap-3 font-mono text-xs text-text-dim">

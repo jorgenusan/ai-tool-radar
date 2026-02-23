@@ -105,7 +105,7 @@ export function SystemInspector({ tool, onClose }: SystemInspectorProps) {
               </Button>
               <Button 
                 variant="outline"
-                className="w-full h-14 font-mono text-sm font-black uppercase border-border-main hover:border-accent hover:text-accent"
+                className="w-full h-14 font-mono text-sm font-black uppercase border-border-main hover:border-accent hover:bg-accent hover:text-black"
               >
                 EDIT_METADATA_STREAM
               </Button>
