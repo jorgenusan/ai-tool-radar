@@ -369,7 +369,7 @@ Regla de trabajo:
 
 ### T39. AI-required tests and docs update
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Update tests, runbook, and config docs for mandatory API keys
 - Criterios de aceptación:

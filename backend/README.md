@@ -43,15 +43,18 @@ API_PREFIX=/v1
 SUPABASE_URL=https://<project>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 
-# Embeddings
+# OpenAI (required: embeddings + classifier + chat)
 EMBEDDING_MODEL=openai:text-embedding-3-small
-OPENAI_API_KEY=<optional-for-local-if-stub-enabled>
-ALLOW_STUB_EMBEDDINGS_FALLBACK=true
+OPENAI_CHAT_MODEL=gpt-4.1-mini
+OPENAI_CLASSIFIER_MODEL=gpt-4.1-mini
+OPENAI_API_KEY=<required>
 EMBEDDINGS_TIMEOUT_SECONDS=15
 EMBEDDINGS_MAX_RETRIES=1
+LLM_TIMEOUT_SECONDS=20
+LLM_MAX_RETRIES=1
 
-# Scraping (Jina)
-JINA_API_KEY=<optional-if-not-testing-real-scrape>
+# Scraping (Jina - required)
+JINA_API_KEY=<required>
 JINA_TIMEOUT_SECONDS=20
 JINA_MAX_RETRIES=1
 
@@ -60,7 +63,8 @@ CORS_ALLOW_ORIGINS=http://localhost:3000
 ```
 
 Notes:
-- If `OPENAI_API_KEY` is missing and `ALLOW_STUB_EMBEDDINGS_FALLBACK=true`, the backend uses a deterministic local embeddings stub for development.
+- This backend is **AI-required**. It is expected to run with real OpenAI and Jina API keys.
+- Startup validates `OPENAI_API_KEY` and `JINA_API_KEY`. If missing, the app must fail fast.
 - The hybrid search RPC (`match_resources_hybrid`) and `tool_embeddings` table must exist in Supabase (see `supabase/migrations/`).
 
 ## Run the API (development)
@@ -128,6 +132,8 @@ uv run pre-commit run --all-files
 
 - `500` on startup with Supabase:
   - Check `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+- Startup fails with AI config error:
+  - Confirm `OPENAI_API_KEY` and `JINA_API_KEY` are set in `backend/.env`.
 - Empty hybrid search results:
   - Confirm `tool_embeddings` has rows and the RPC `match_resources_hybrid` is deployed.
 - Slow provider calls:
