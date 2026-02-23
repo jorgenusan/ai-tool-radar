@@ -101,10 +101,17 @@ create table if not exists ingestions (
   confidence_score  numeric(5,4) check (confidence_score between 0 and 1),
   llm_model         text,
   prompt_version    text,
-  embedding_status  text         check (embedding_status in ('pending', 'success', 'failed', 'skipped')),
-  started_at        timestamptz  not null default now(),
-  finished_at       timestamptz,
-  created_at        timestamptz  not null default now()
+  embedding_status        text         check (embedding_status in ('pending', 'success', 'failed', 'skipped')),
+  embedding_model         text,
+  embedding_error_code    text,
+  embedding_error_message text,
+  latency_ms              integer,
+  token_input             integer,
+  token_output            integer,
+  cost_usd                numeric(10,6),
+  started_at              timestamptz  not null default now(),
+  finished_at             timestamptz,
+  created_at              timestamptz  not null default now()
 );
 
 -- INDEXES
