@@ -4,10 +4,10 @@ import json
 
 import httpx
 
-from backend.config import Settings
-from backend.exceptions import ProviderError
-from backend.models.classification import ClassificationProviderResult, ClassificationResult
-from backend.prompts import CLASSIFIER_SYSTEM_PROMPT
+from config import Settings
+from exceptions import ProviderError
+from models.classification import ClassificationProviderResult, ClassificationResult
+from prompts import CLASSIFIER_SYSTEM_PROMPT
 
 
 class ClassifierAgentProvider:

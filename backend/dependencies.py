@@ -1,11 +1,11 @@
 from fastapi import Depends
 
-from backend.config import Settings, get_settings
-from backend.providers.chat_agent import ChatAgentProvider
-from backend.providers.classifier_agent import ClassifierAgentProvider
-from backend.providers.embeddings import EmbeddingsProvider
-from backend.providers.jina import JinaProvider
-from backend.providers.og_fallback import OGFallbackProvider
+from config import Settings, get_settings
+from providers.chat_agent import ChatAgentProvider
+from providers.classifier_agent import ClassifierAgentProvider
+from providers.embeddings import EmbeddingsProvider
+from providers.jina import JinaProvider
+from providers.og_fallback import OGFallbackProvider
 
 
 def get_embeddings_provider(

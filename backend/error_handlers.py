@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from loguru import logger
 
-from backend.exceptions import DomainError
+from exceptions import DomainError
 
 
 def register_error_handlers(app: FastAPI) -> None:

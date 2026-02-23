@@ -3,9 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.db.client import get_db
-from backend.models.resource import Resource, ResourceListResponse, ResourceUpdate
-from backend.services.resource_service import get_resource, list_resources, update_resource
+from db.client import get_db
+from models.resource import Resource, ResourceListResponse, ResourceUpdate
+from services.resource_service import get_resource, list_resources, update_resource
 
 router = APIRouter(prefix="/resources")
 

@@ -4,10 +4,10 @@ import json
 
 import httpx
 
-from backend.config import Settings
-from backend.exceptions import ProviderError
-from backend.models.chat import HybridSearchItem
-from backend.prompts import CHAT_SYSTEM_PROMPT
+from config import Settings
+from exceptions import ProviderError
+from models.chat import HybridSearchItem
+from prompts import CHAT_SYSTEM_PROMPT
 
 
 class ChatAgentProvider:

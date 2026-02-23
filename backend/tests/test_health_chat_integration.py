@@ -1,8 +1,9 @@
+from typing import Any, cast
+
 import pytest
 
-import backend.api.routers.chat as chat_router
-from backend.config import Settings
-from backend.models.chat import ChatResponse
+import api.routers.chat as chat_router
+from models.chat import ChatResponse
 
 
 @pytest.mark.asyncio
@@ -27,15 +28,12 @@ async def test_chat_endpoint_returns_service_response(monkeypatch) -> None:
         )
 
     monkeypatch.setattr(chat_router, "run_chat", fake_run_chat)
-    monkeypatch.setattr(
-        chat_router,
-        "get_settings",
-        lambda: Settings(openai_api_key="test-key", jina_api_key="test-jina-key"),
-    )
 
     response = await chat_router.chat(
         payload=chat_router.ChatRequest(query="tool for automation"),
         db=object(),
+        embeddings_provider=cast(Any, object()),
+        chat_provider=cast(Any, object()),
     )
 
     assert response.answer == "Found 1 matching resources."

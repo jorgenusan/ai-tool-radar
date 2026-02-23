@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from backend.models.classification import ClassificationProviderResult
-from backend.providers.classifier_agent import ClassifierAgentProvider
+from models.classification import ClassificationProviderResult
+from providers.classifier_agent import ClassifierAgentProvider
 
 
 async def classify_resource(

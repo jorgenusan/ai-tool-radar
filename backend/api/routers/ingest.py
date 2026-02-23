@@ -2,20 +2,20 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from backend.config import Settings, get_settings
-from backend.db.client import get_db
-from backend.dependencies import (
+from config import Settings, get_settings
+from db.client import get_db
+from dependencies import (
     get_classifier_agent_provider,
     get_embeddings_provider,
     get_jina_provider,
     get_og_fallback_provider,
 )
-from backend.models.ingestion import IngestRequest, IngestResponse
-from backend.providers.classifier_agent import ClassifierAgentProvider
-from backend.providers.embeddings import EmbeddingsProvider
-from backend.providers.jina import JinaProvider
-from backend.providers.og_fallback import OGFallbackProvider
-from backend.services.ingestion_service import run_ingestion
+from models.ingestion import IngestRequest, IngestResponse
+from providers.classifier_agent import ClassifierAgentProvider
+from providers.embeddings import EmbeddingsProvider
+from providers.jina import JinaProvider
+from providers.og_fallback import OGFallbackProvider
+from services.ingestion_service import run_ingestion
 
 router = APIRouter(prefix="/ingest")
 

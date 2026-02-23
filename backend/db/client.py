@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from supabase import AsyncClient, acreate_client
 
-from backend.config import Settings
+from config import Settings
 
 _db_client: AsyncClient | None = None
 

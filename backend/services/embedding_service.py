@@ -5,12 +5,12 @@ from datetime import UTC, datetime
 from loguru import logger
 from supabase import AsyncClient
 
-from backend.crud.tool_embedding import tool_embedding
-from backend.models.embedding import EmbeddingUpsertResult, ToolEmbeddingUpsert
-from backend.models.resource import Resource
-from backend.providers.embeddings import EmbeddingsProvider
-from backend.utils.text_builder import build_embedded_text
-from backend.utils.text_hash import sha256_text
+from crud.tool_embedding import tool_embedding
+from models.embedding import EmbeddingUpsertResult, ToolEmbeddingUpsert
+from models.resource import Resource
+from providers.embeddings import EmbeddingsProvider
+from utils.text_builder import build_embedded_text
+from utils.text_hash import sha256_text
 
 
 async def upsert_resource_embedding(

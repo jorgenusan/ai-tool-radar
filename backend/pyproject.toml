@@ -36,6 +36,9 @@ select = [
     "I",
 ]
 
+[tool.ruff.lint.per-file-ignores]
+"prompts.py" = ["E501"]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
@@ -58,7 +61,7 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = [
-    "backend.crud.*",
-    "backend.db.rpc",
+    "crud.*",
+    "db.rpc",
 ]
 ignore_errors = true

@@ -4,16 +4,16 @@ from uuid import UUID
 
 import pytest
 
-from backend.config import Settings
-from backend.exceptions import ProviderError
-from backend.models.chat import HybridSearchItem
-from backend.models.resource import Resource
-from backend.providers.chat_agent import ChatAgentProvider
-from backend.providers.classifier_agent import ClassifierAgentProvider
-from backend.providers.embeddings import EmbeddingsProvider
-from backend.utils.normalizer import canonicalize_url
-from backend.utils.text_builder import build_embedded_text
-from backend.utils.text_hash import sha256_text
+from config import Settings
+from exceptions import ProviderError
+from models.chat import HybridSearchItem
+from models.resource import Resource
+from providers.chat_agent import ChatAgentProvider
+from providers.classifier_agent import ClassifierAgentProvider
+from providers.embeddings import EmbeddingsProvider
+from utils.normalizer import canonicalize_url
+from utils.text_builder import build_embedded_text
+from utils.text_hash import sha256_text
 
 
 def test_canonicalize_url_removes_tracking_params() -> None:

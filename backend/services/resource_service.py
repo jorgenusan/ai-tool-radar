@@ -4,9 +4,9 @@ from uuid import UUID
 
 from supabase import AsyncClient
 
-from backend.crud.resource import resource as resource_crud
-from backend.exceptions import NotFoundError
-from backend.models.resource import Resource, ResourceListResponse, ResourceUpdate
+from crud.resource import resource as resource_crud
+from exceptions import NotFoundError
+from models.resource import Resource, ResourceListResponse, ResourceUpdate
 
 
 async def list_resources(

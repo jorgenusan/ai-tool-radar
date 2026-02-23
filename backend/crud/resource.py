@@ -4,7 +4,7 @@ from uuid import UUID
 
 from supabase import AsyncClient
 
-from backend.models.resource import Resource, ResourceCreate, ResourceUpdate
+from models.resource import Resource, ResourceCreate, ResourceUpdate
 
 
 class CRUDResource:

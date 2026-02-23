@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 import httpx
 
-from backend.config import Settings
-from backend.exceptions import ProviderError
+from config import Settings
+from exceptions import ProviderError
 
 
 @dataclass(frozen=True)

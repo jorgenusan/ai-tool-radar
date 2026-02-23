@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from supabase import AsyncClient
 
-from backend.db.rpc import match_resources_hybrid
-from backend.models.chat import HybridSearchFilters, HybridSearchResult
-from backend.providers.embeddings import EmbeddingsProvider
+from db.rpc import match_resources_hybrid
+from models.chat import HybridSearchFilters, HybridSearchResult
+from providers.embeddings import EmbeddingsProvider
 
 
 async def search_hybrid(

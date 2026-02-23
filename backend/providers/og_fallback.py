@@ -4,8 +4,8 @@ import re
 
 import httpx
 
-from backend.config import Settings
-from backend.exceptions import ProviderError
+from config import Settings
+from exceptions import ProviderError
 
 OG_TAG_PATTERN = re.compile(
     r'<meta[^>]+property=["\']og:(?P<key>[^"\']+)["\'][^>]+content=["\'](?P<value>[^"\']*)["\']',

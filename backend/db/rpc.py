@@ -4,7 +4,7 @@ from typing import Any
 
 from supabase import AsyncClient
 
-from backend.models.chat import HybridSearchFilters, HybridSearchItem
+from models.chat import HybridSearchFilters, HybridSearchItem
 
 
 async def match_resources_hybrid(

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import httpx
 
-from backend.config import Settings
-from backend.exceptions import ProviderError
+from config import Settings
+from exceptions import ProviderError
 
 
 class JinaProvider:

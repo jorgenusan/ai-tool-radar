@@ -3,25 +3,25 @@ from __future__ import annotations
 from loguru import logger
 from supabase import AsyncClient
 
-from backend.config import Settings
-from backend.crud.ingestion import ingestion as ingestion_crud
-from backend.crud.resource import resource as resource_crud
-from backend.crud.resource_source import resource_source as resource_source_crud
-from backend.models.embedding import EmbeddingUpsertResult
-from backend.models.ingestion import (
+from config import Settings
+from crud.ingestion import ingestion as ingestion_crud
+from crud.resource import resource as resource_crud
+from crud.resource_source import resource_source as resource_source_crud
+from models.embedding import EmbeddingUpsertResult
+from models.ingestion import (
     IngestionCreate,
     IngestionStatusUpdate,
     IngestRequest,
     IngestResponse,
 )
-from backend.models.resource import ResourceCreate, ResourceSourceCreate
-from backend.providers.classifier_agent import ClassifierAgentProvider
-from backend.providers.embeddings import EmbeddingsProvider
-from backend.providers.jina import JinaProvider
-from backend.providers.og_fallback import OGFallbackProvider
-from backend.services.classification_service import classify_resource
-from backend.services.embedding_service import upsert_resource_embedding
-from backend.utils.normalizer import canonicalize_url
+from models.resource import ResourceCreate, ResourceSourceCreate
+from providers.classifier_agent import ClassifierAgentProvider
+from providers.embeddings import EmbeddingsProvider
+from providers.jina import JinaProvider
+from providers.og_fallback import OGFallbackProvider
+from services.classification_service import classify_resource
+from services.embedding_service import upsert_resource_embedding
+from utils.normalizer import canonicalize_url
 
 
 async def run_ingestion(

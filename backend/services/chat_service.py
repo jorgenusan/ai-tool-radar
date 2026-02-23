@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from supabase import AsyncClient
 
-from backend.models.chat import ChatRequest, ChatResponse
-from backend.providers.chat_agent import ChatAgentProvider
-from backend.providers.embeddings import EmbeddingsProvider
-from backend.services.search_service import search_hybrid
+from models.chat import ChatRequest, ChatResponse
+from providers.chat_agent import ChatAgentProvider
+from providers.embeddings import EmbeddingsProvider
+from services.search_service import search_hybrid
 
 
 async def run_chat(

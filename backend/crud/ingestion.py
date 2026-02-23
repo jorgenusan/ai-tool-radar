@@ -5,7 +5,7 @@ from uuid import UUID
 
 from supabase import AsyncClient
 
-from backend.models.ingestion import Ingestion, IngestionCreate, IngestionStatusUpdate
+from models.ingestion import Ingestion, IngestionCreate, IngestionStatusUpdate
 
 
 class CRUDIngestion:

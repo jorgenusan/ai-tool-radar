@@ -3,10 +3,11 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 
 import pytest
+import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from backend.db.client import get_db
-from backend.main import app
+from db.client import get_db
+from main import app
 
 
 class DummyDB:
@@ -19,7 +20,7 @@ def dummy_db() -> DummyDB:
     return DummyDB()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def client(dummy_db: DummyDB) -> AsyncIterator[AsyncClient]:
     """Return an HTTP client for the FastAPI app with DB dependency override."""
 

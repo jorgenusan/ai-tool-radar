@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from supabase import AsyncClient
 
-from backend.models.embedding import ToolEmbedding, ToolEmbeddingUpsert
+from models.embedding import ToolEmbedding, ToolEmbeddingUpsert
 
 
 class CRUDToolEmbedding:

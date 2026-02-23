@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from backend.models.resource import Resource
+from models.resource import Resource
 
 
 def build_embedded_text(resource: Resource) -> str:
