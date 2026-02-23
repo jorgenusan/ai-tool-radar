@@ -36,6 +36,13 @@ uv sync --dev
 
 Create `backend/.env` (or export variables) with at least:
 
+Tip:
+
+```bash
+cd backend
+cp sample.env .env
+```
+
 ```env
 APP_ENV=development
 API_PREFIX=/v1
