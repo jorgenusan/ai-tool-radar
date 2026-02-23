@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from supabase import AsyncClient
 
+from config import Settings
 from models.chat import ChatRequest, ChatResponse
 from providers.chat_agent import ChatAgentProvider
 from providers.embeddings import EmbeddingsProvider
@@ -12,6 +13,7 @@ async def run_chat(
     db: AsyncClient,
     *,
     request: ChatRequest,
+    settings: Settings,
     embeddings_provider: EmbeddingsProvider,
     chat_provider: ChatAgentProvider,
 ) -> ChatResponse:
@@ -22,6 +24,7 @@ async def run_chat(
         embeddings_provider=embeddings_provider,
         filters=request.filters,
         limit=request.limit,
+        similarity_threshold=settings.chat_similarity_threshold,
     )
     answer = await chat_provider.generate_answer(
         query=request.query,

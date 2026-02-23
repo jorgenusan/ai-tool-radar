@@ -14,6 +14,7 @@ async def match_resources_hybrid(
     match_count: int = 10,
     filters: HybridSearchFilters | None = None,
     query_text: str | None = None,
+    similarity_threshold: float = 0.4,
 ) -> list[HybridSearchItem]:
     """Call the hybrid search RPC and map results to internal models."""
     effective_filters = filters or HybridSearchFilters()
@@ -26,6 +27,7 @@ async def match_resources_hybrid(
         "filter_technical_level": effective_filters.technical_level,
         "filter_review_status": effective_filters.review_status,
         "query_text": query_text,
+        "similarity_threshold": similarity_threshold,
     }
     response = await db.rpc("match_resources_hybrid", payload).execute()
     return [HybridSearchItem(**row) for row in (response.data or [])]

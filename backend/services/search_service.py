@@ -14,6 +14,7 @@ async def search_hybrid(
     embeddings_provider: EmbeddingsProvider,
     filters: HybridSearchFilters | None = None,
     limit: int = 10,
+    similarity_threshold: float = 0.4,
 ) -> HybridSearchResult:
     """Run hybrid search using query embeddings and Supabase RPC."""
     query_embedding = await embeddings_provider.embed_text(query)
@@ -23,6 +24,7 @@ async def search_hybrid(
         match_count=limit,
         filters=filters,
         query_text=query,
+        similarity_threshold=similarity_threshold,
     )
     return HybridSearchResult(
         items=items,
