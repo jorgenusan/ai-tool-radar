@@ -9,7 +9,7 @@ export function SystemHeader() {
       <div className="hidden font-mono text-[10px] tracking-widest text-accent sm:flex sm:gap-6">
         <div className="flex items-center gap-2">
           <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-          NODE_N8N: ACTIVE
+          BACKEND_CORE: ACTIVE
         </div>
         <div>DB_SUPABASE: CONNECTED</div>
         <div className="text-foreground/40">LLM_GATEWAY: READY</div>
