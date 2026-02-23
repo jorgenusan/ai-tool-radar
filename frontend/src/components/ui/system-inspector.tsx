@@ -183,7 +183,7 @@ export function SystemInspector({ tool, onClose, onUpdate }: SystemInspectorProp
                     INTERNAL_CONFIDENCE_SCORE
                   </span>
                   <div className="font-mono text-3xl font-bold text-accent">
-                    {tool.confidence_score?.toFixed(4) || "0.9824"}
+                    {tool.confidence_score != null ? +tool.confidence_score.toFixed(2) : "0.98"}
                   </div>
                 </div>
 
