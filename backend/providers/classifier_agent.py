@@ -1,15 +1,45 @@
 from __future__ import annotations
 
-from urllib.parse import urlparse
+import json
 
+import httpx
+
+from backend.config import Settings
+from backend.exceptions import ProviderError
 from backend.models.classification import ClassificationProviderResult, ClassificationResult
+
+CLASSIFIER_PROMPT_VERSION = "v2"
+
+CLASSIFIER_SYSTEM_PROMPT = """You are an AI resource catalog classifier.
+Classify a single AI-related URL into a structured catalog record.
+
+Rules:
+- Return valid JSON only.
+- Be concise and factual.
+- Use `resource_type` = \"tool\" unless content clearly indicates model, dataset,
+  paper, API, or repository.
+- `normalized_name` must be lowercase kebab-case.
+- `main_categories` should contain 1-3 categories.
+- `use_cases` should contain 1-3 short capability statements.
+- `confidence_score` must be a float between 0 and 1.
+- Mark duplicates only when the normalized name clearly matches an existing name list.
+- If duplicate, set `duplicate_of_name` to the matching normalized name.
+"""
 
 
 class ClassifierAgentProvider:
-    """Structured classification provider (stub baseline)."""
+    """LLM-based structured classification provider."""
 
-    model_name = "stub:classifier-v1"
-    prompt_version = "v1"
+    prompt_version = CLASSIFIER_PROMPT_VERSION
+
+    def __init__(self, settings: Settings) -> None:
+        """Initialize classifier provider.
+
+        Args:
+            settings: Application settings.
+        """
+        self._settings = settings
+        self.model_name = settings.openai_classifier_model
 
     async def classify(
         self,
@@ -18,103 +48,166 @@ class ClassifierAgentProvider:
         content: str,
         existing_names: list[str],
     ) -> ClassificationProviderResult:
-        """Classify a resource from URL and extracted content.
+        """Classify a resource with an LLM and validate structured output.
 
         Args:
-            url: Canonical URL for the resource.
-            content: Extracted page content or fallback metadata.
-            existing_names: Known normalized names for duplicate heuristics.
+            url: Canonical resource URL.
+            content: Extracted content for classification.
+            existing_names: Existing normalized names for duplicate detection.
 
         Returns:
-            Structured classification provider result.
-        """
-        parsed = urlparse(url)
-        domain = parsed.netloc.replace("www.", "")
-        raw_name = self._guess_name(domain=domain, content=content)
-        normalized_name = self._normalize_name(raw_name)
-        is_duplicate = normalized_name in set(existing_names)
+            Structured classification result plus execution metadata.
 
-        main_category = self._guess_main_category(content)
-        short_description = self._build_short_description(content)
-        result = ClassificationResult(
-            name=raw_name,
-            normalized_name=normalized_name,
-            resource_type="tool",
-            main_categories=[main_category],
-            short_description=short_description,
-            long_description=short_description,
-            use_cases=self._guess_use_cases(content),
-            technical_level=self._guess_technical_level(content),
-            business_model=self._guess_business_model(content),
-            tags=self._guess_tags(content),
-            confidence_score=0.55 if not is_duplicate else 0.9,
-            is_duplicate=is_duplicate,
-            duplicate_of_name=normalized_name if is_duplicate else None,
-        )
+        Raises:
+            ProviderError: If the LLM request fails or returns invalid output.
+        """
+        if not self._settings.openai_api_key:
+            raise ProviderError(
+                "OPENAI_API_KEY is required for classification",
+                code="classifier_provider_not_configured",
+            )
+
+        payload = self._build_payload(url=url, content=content, existing_names=existing_names)
+        raw_content = await self._call_openai(payload)
+        result = self._parse_classification(raw_content)
         return ClassificationProviderResult(
             result=result,
-            model_name=self.model_name,
+            model_name=f"openai:{self.model_name}",
             prompt_version=self.prompt_version,
         )
 
-    def _guess_name(self, *, domain: str, content: str) -> str:
-        lines = [line.strip() for line in content.splitlines() if line.strip()]
-        if lines:
-            first_line = lines[0]
-            if 2 <= len(first_line) <= 80:
-                return first_line[:80]
-        return domain.split(".")[0].replace("-", " ").title()
+    def _build_payload(
+        self,
+        *,
+        url: str,
+        content: str,
+        existing_names: list[str],
+    ) -> dict[str, object]:
+        """Build chat-completions request payload.
 
-    def _normalize_name(self, value: str) -> str:
-        return "-".join(value.lower().split())
+        Args:
+            url: Canonical resource URL.
+            content: Extracted content text.
+            existing_names: Existing normalized names.
 
-    def _guess_main_category(self, content: str) -> str:
-        lowered = content.lower()
-        if "agent" in lowered:
-            return "agents"
-        if "automation" in lowered:
-            return "automation"
-        if "api" in lowered or "sdk" in lowered:
-            return "developer-tools"
-        return "productivity"
+        Returns:
+            JSON payload for OpenAI chat completions.
+        """
+        user_payload = {
+            "url": url,
+            "existing_names": existing_names[:500],
+            "content": content[:16000],
+            "required_fields": {
+                "name": "string",
+                "normalized_name": "string kebab-case",
+                "resource_type": "string",
+                "main_categories": ["string"],
+                "subcategories": ["string"],
+                "short_description": "string max 220 chars",
+                "long_description": "string or null",
+                "use_cases": ["string"],
+                "technical_level": "string or null",
+                "business_model": "string or null",
+                "stack_detected": ["string"],
+                "tags": ["string"],
+                "logo_url": "string or null",
+                "github_url": "string or null",
+                "confidence_score": "float 0..1",
+                "is_duplicate": "boolean",
+                "duplicate_of_name": "string or null",
+            },
+        }
+        return {
+            "model": self.model_name,
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": CLASSIFIER_SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps(user_payload, ensure_ascii=True)},
+            ],
+        }
 
-    def _build_short_description(self, content: str) -> str:
-        stripped = " ".join(content.split())
-        return stripped[:220] if stripped else "AI resource discovered from URL ingestion."
+    async def _call_openai(self, payload: dict[str, object]) -> str:
+        """Call OpenAI chat completions API.
 
-    def _guess_use_cases(self, content: str) -> list[str]:
-        lowered = content.lower()
-        use_cases: list[str] = []
-        if "automation" in lowered:
-            use_cases.append("Automate repetitive workflows")
-        if "agent" in lowered:
-            use_cases.append("Build or run AI agents")
-        if "api" in lowered:
-            use_cases.append("Integrate AI capabilities into apps")
-        if not use_cases:
-            use_cases.append("Discover and evaluate AI tooling")
-        return use_cases[:3]
+        Args:
+            payload: Chat completions payload.
 
-    def _guess_technical_level(self, content: str) -> str:
-        lowered = content.lower()
-        if "api" in lowered or "sdk" in lowered or "developer" in lowered:
-            return "dev"
-        return "no-code"
+        Returns:
+            Raw JSON string content returned by the model.
 
-    def _guess_business_model(self, content: str) -> str:
-        lowered = content.lower()
-        if "open source" in lowered:
-            return "open-source"
-        if "free" in lowered and "paid" in lowered:
-            return "freemium"
-        return "paid"
+        Raises:
+            ProviderError: If the API call fails or content is missing.
+        """
+        timeout = httpx.Timeout(self._settings.llm_timeout_seconds)
+        headers = {
+            "Authorization": f"Bearer {self._settings.openai_api_key}",
+            "Content-Type": "application/json",
+        }
+        response: httpx.Response | None = None
+        last_error: Exception | None = None
+        attempts = max(self._settings.llm_max_retries, 0) + 1
 
-    def _guess_tags(self, content: str) -> list[str]:
-        lowered = content.lower()
-        tags: list[str] = []
-        for token in ("agent", "automation", "api", "chat", "workflow", "developer"):
-            if token in lowered:
-                tags.append(token)
-        if not tags:
-            tags.append("ai-tool")
-        return tags[:10]
+        for _attempt in range(attempts):
+            try:
+                async with httpx.AsyncClient(timeout=timeout) as client:
+                    response = await client.post(
+                        "https://api.openai.com/v1/chat/completions",
+                        headers=headers,
+                        json=payload,
+                    )
+                response.raise_for_status()
+                break
+            except httpx.HTTPError as exc:
+                last_error = exc
+                response = None
+
+        if response is None:
+            raise ProviderError(
+                "Classifier LLM request failed",
+                code="classifier_llm_request_failed",
+            ) from last_error
+
+        body = response.json()
+        try:
+            message = body["choices"][0]["message"]
+            content = message["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderError(
+                "Classifier LLM response is invalid",
+                code="classifier_llm_invalid_response",
+            ) from exc
+        if not isinstance(content, str) or not content.strip():
+            raise ProviderError(
+                "Classifier LLM returned empty content",
+                code="classifier_llm_empty_response",
+            )
+        return content
+
+    def _parse_classification(self, raw_content: str) -> ClassificationResult:
+        """Parse and validate model JSON output.
+
+        Args:
+            raw_content: Raw JSON string returned by the model.
+
+        Returns:
+            Validated classification result.
+
+        Raises:
+            ProviderError: If JSON parsing or validation fails.
+        """
+        try:
+            data = json.loads(raw_content)
+        except json.JSONDecodeError as exc:
+            raise ProviderError(
+                "Classifier LLM returned invalid JSON",
+                code="classifier_llm_invalid_json",
+            ) from exc
+        try:
+            result = ClassificationResult.model_validate(data)
+        except Exception as exc:
+            raise ProviderError(
+                "Classifier LLM JSON failed schema validation",
+                code="classifier_llm_schema_invalid",
+            ) from exc
+        return result

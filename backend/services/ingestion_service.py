@@ -59,6 +59,7 @@ async def run_ingestion(
 
     effective_jina = jina_provider or JinaProvider(settings)
     effective_og = og_fallback_provider or OGFallbackProvider(settings)
+    effective_classifier = classifier_provider or ClassifierAgentProvider(settings)
     effective_embeddings = embeddings_provider or EmbeddingsProvider(settings)
 
     content = ""
@@ -96,7 +97,7 @@ async def run_ingestion(
         url=canonical_url,
         content=content,
         existing_names=existing_names,
-        provider=classifier_provider,
+        provider=effective_classifier,
     )
     result = classification.result
 

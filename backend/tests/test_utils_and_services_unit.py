@@ -7,6 +7,7 @@ import pytest
 from backend.config import Settings
 from backend.exceptions import ProviderError
 from backend.models.resource import Resource
+from backend.providers.classifier_agent import ClassifierAgentProvider
 from backend.providers.embeddings import EmbeddingsProvider
 from backend.utils.normalizer import canonicalize_url
 from backend.utils.text_builder import build_embedded_text
@@ -51,6 +52,53 @@ def test_build_embedded_text_includes_core_fields() -> None:
     assert "Test Tool" in embedded_text
     assert "automation" in embedded_text
     assert "Automates workflows." in embedded_text
+
+
+@pytest.mark.asyncio
+async def test_classifier_provider_parses_valid_llm_json(monkeypatch) -> None:
+    """Verify classifier provider validates structured JSON output."""
+    provider = ClassifierAgentProvider(
+        Settings(openai_api_key="test-key", jina_api_key="test-jina-key")
+    )
+
+    async def fake_call_openai(payload: dict[str, object]) -> str:
+        _ = payload
+        return (
+            '{"name":"Test Tool","normalized_name":"test-tool","resource_type":"tool",'
+            '"main_categories":["automation"],"subcategories":[],"short_description":"Desc",'
+            '"long_description":"Long desc","use_cases":["Automate workflows"],'
+            '"technical_level":"dev","business_model":"freemium","stack_detected":["api"],'
+            '"tags":["automation"],"logo_url":null,"github_url":null,"confidence_score":0.88,'
+            '"is_duplicate":false,"duplicate_of_name":null}'
+        )
+
+    monkeypatch.setattr(provider, "_call_openai", fake_call_openai)
+
+    result = await provider.classify(
+        url="https://example.com",
+        content="content",
+        existing_names=[],
+    )
+
+    assert result.result.normalized_name == "test-tool"
+    assert result.model_name == "openai:gpt-4.1-mini"
+
+
+@pytest.mark.asyncio
+async def test_classifier_provider_raises_on_invalid_json(monkeypatch) -> None:
+    """Verify classifier provider rejects invalid JSON output."""
+    provider = ClassifierAgentProvider(
+        Settings(openai_api_key="test-key", jina_api_key="test-jina-key")
+    )
+
+    async def fake_call_openai(payload: dict[str, object]) -> str:
+        _ = payload
+        return "not-json"
+
+    monkeypatch.setattr(provider, "_call_openai", fake_call_openai)
+
+    with pytest.raises(ProviderError):
+        await provider.classify(url="https://example.com", content="content", existing_names=[])
 
 
 @pytest.mark.asyncio

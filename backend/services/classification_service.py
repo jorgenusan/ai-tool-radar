@@ -9,7 +9,7 @@ async def classify_resource(
     url: str,
     content: str,
     existing_names: list[str],
-    provider: ClassifierAgentProvider | None = None,
+    provider: ClassifierAgentProvider,
 ) -> ClassificationProviderResult:
     """Classify a resource using the configured provider.
 
@@ -17,13 +17,12 @@ async def classify_resource(
         url: Canonical URL for the resource.
         content: Extracted content or fallback metadata text.
         existing_names: Existing normalized names for duplicate detection.
-        provider: Optional classification provider override.
+        provider: Classification provider.
 
     Returns:
         Structured classification provider result.
     """
-    effective_provider = provider or ClassifierAgentProvider()
-    return await effective_provider.classify(
+    return await provider.classify(
         url=url,
         content=content,
         existing_names=existing_names,

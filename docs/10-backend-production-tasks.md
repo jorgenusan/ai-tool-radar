@@ -345,7 +345,7 @@ Regla de trabajo:
 
 ### T37. Real LLM classifier provider (structured output)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Replace heuristic classifier stub with real LLM classification
   - Keep typed structured output (`ClassificationResult`)
