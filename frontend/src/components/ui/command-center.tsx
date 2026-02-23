@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,10 +17,10 @@ interface CommandCenterProps {
   };
   onFilterChange: (filters: any) => void;
   availableCategories: string[];
+  onResourceAdded: () => void;
 }
 
-export function CommandCenter({ filters, onFilterChange, availableCategories }: CommandCenterProps) {
-  const router = useRouter();
+export function CommandCenter({ filters, onFilterChange, availableCategories, onResourceAdded }: CommandCenterProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -60,7 +59,7 @@ export function CommandCenter({ filters, onFilterChange, availableCategories }: 
       if (response.ok) {
         setStatusMessage(`SUCCESS> RESOURCE_ID: ${data.resource_id.slice(0, 8)} // STATUS: ${data.status}`);
         setInputValue("");
-        router.refresh();
+        onResourceAdded();
       } else {
         setStatusMessage(`ERROR> ${data.detail || "INGESTION_FAILED"}`);
       }

@@ -16,39 +16,52 @@ export default function Home() {
     needs_review: false,
   });
 
-  useEffect(() => {
-    async function loadTools() {
-      const data = await getTools();
-      setTools(data);
+  const loadTools = async () => {
+    const data = await getTools();
+    setTools(data);
 
-      // Calcular Top 4 categorías dinámicamente
-      const counts: Record<string, number> = {};
-      data.forEach(tool => {
-        tool.main_categories?.forEach(cat => {
-          counts[cat] = (counts[cat] || 0) + 1;
-        });
+    if (data.length > 0) {
+      const latestUpdate = data.reduce((latest, tool) => {
+        const toolDate = new Date(tool.updated_at || tool.created_at || "");
+        return toolDate > latest ? toolDate : latest;
+      }, new Date(0));
+      window.dispatchEvent(new CustomEvent('radar-sync-update', {
+        detail: { date: latestUpdate.toISOString() }
+      }));
+    }
+
+    const counts: Record<string, number> = {};
+    data.forEach(tool => {
+      tool.main_categories?.forEach(cat => {
+        counts[cat] = (counts[cat] || 0) + 1;
       });
-
-      const sortedCats = Object.entries(counts)
+    });
+    setTopCategories(
+      Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 4)
-        .map(([cat]) => cat);
-      
-      setTopCategories(sortedCats);
-    }
-    loadTools();
-  }, []);
+        .map(([cat]) => cat)
+    );
+  };
+
+  useEffect(() => { loadTools(); }, []);
 
   const handleToolUpdate = (updatedTool: Tool) => {
     setTools(prev => prev.map(t => t.id === updatedTool.id ? updatedTool : t));
+    
+    // Refresh last sync date to NOW
+    window.dispatchEvent(new CustomEvent('radar-sync-update', { 
+      detail: { date: new Date().toISOString() } 
+    }));
   };
 
   return (
     <div className="container mx-auto max-width-[1400px]">
-      <CommandCenter 
+      <CommandCenter
         filters={filters}
         onFilterChange={setFilters}
         availableCategories={topCategories}
+        onResourceAdded={loadTools}
       />
       
       {/* TOOL GRID GRID */}
