@@ -72,7 +72,7 @@ CORS_ALLOW_ORIGINS=http://localhost:3000
 Notes:
 - This backend is **AI-required**. It is expected to run with real OpenAI and Jina API keys.
 - Startup validates `OPENAI_API_KEY` and `JINA_API_KEY`. If missing, the app must fail fast.
-- The hybrid search RPC (`match_resources_hybrid`) and `tool_embeddings` table must exist in Supabase (see `supabase/migrations/`).
+- The hybrid search RPC (`match_resources_hybrid`) and `resource_embeddings` table must exist in Supabase (see `supabase/migrations/`).
 
 ## Run the API (development)
 
@@ -137,6 +137,6 @@ uv run pre-commit run --all-files
 - Startup fails with AI config error:
   - Confirm `OPENAI_API_KEY` and `JINA_API_KEY` are set in `backend/.env`.
 - Empty hybrid search results:
-  - Confirm `tool_embeddings` has rows and the RPC `match_resources_hybrid` is deployed.
+  - Confirm `resource_embeddings` has rows and the RPC `match_resources_hybrid` is deployed.
 - Slow provider calls:
   - Review `*_TIMEOUT_SECONDS` and `*_MAX_RETRIES` values in `.env`.

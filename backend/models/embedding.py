@@ -6,8 +6,8 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
-class ToolEmbedding(BaseModel):
-    """Internal tool embedding row model."""
+class ResourceEmbedding(BaseModel):
+    """Internal resource embedding row model."""
 
     id: UUID
     resource_id: UUID
@@ -21,8 +21,8 @@ class ToolEmbedding(BaseModel):
     updated_at: datetime | None = None
 
 
-class ToolEmbeddingUpsert(BaseModel):
-    """Payload for tool_embeddings upsert."""
+class ResourceEmbeddingUpsert(BaseModel):
+    """Payload for resource_embeddings upsert."""
 
     resource_id: UUID
     embedding_model: str

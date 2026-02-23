@@ -5,8 +5,8 @@ from datetime import UTC, datetime
 from loguru import logger
 from supabase import AsyncClient
 
-from crud.tool_embedding import tool_embedding
-from models.embedding import EmbeddingUpsertResult, ToolEmbeddingUpsert
+from crud.resource_embedding import resource_embedding
+from models.embedding import EmbeddingUpsertResult, ResourceEmbeddingUpsert
 from models.resource import Resource
 from providers.embeddings import EmbeddingsProvider
 from utils.text_builder import build_embedded_text
@@ -25,7 +25,7 @@ async def upsert_resource_embedding(
         embedded_text_hash = sha256_text(embedded_text)
         vector = await embeddings_provider.embed_text(embedded_text)
 
-        payload = ToolEmbeddingUpsert(
+        payload = ResourceEmbeddingUpsert(
             resource_id=resource.id,
             embedding_model=embeddings_provider.model_name,
             embedding_dim=len(vector),
@@ -34,7 +34,7 @@ async def upsert_resource_embedding(
             embedding=vector,
             indexed_at=datetime.now(UTC),
         )
-        await tool_embedding.upsert(db, payload)
+        await resource_embedding.upsert(db, payload)
         logger.info(
             "embedding_generated resource_id={} model={}",
             str(resource.id),
