@@ -16,9 +16,9 @@ $$ language plpgsql;
 
 -- TABLES
 
--- 1. resources: Entidad canónica (ID como TEXT para slugs/IDs legibles)
+-- 1. resources: Entidad canónica
 create table if not exists resources (
-  id                text         primary key,
+  id                uuid         primary key default gen_random_uuid(),
   name              text         not null,
   normalized_name   text         not null unique,
   canonical_url     text         not null unique,
@@ -58,10 +58,10 @@ create table if not exists resources (
   updated_at        timestamptz  not null default now()
 );
 
--- 2. tool_embeddings: Capa semántica (Separada para performance y flexibilidad)
-create table if not exists tool_embeddings (
+-- 2. resource_embeddings: Capa semántica (Separada para performance y flexibilidad)
+create table if not exists resource_embeddings (
   id                 uuid primary key default gen_random_uuid(),
-  resource_id        text not null references resources(id) on delete cascade,
+  resource_id        uuid not null references resources(id) on delete cascade,
   embedding_model    text not null,
   embedding_dim      integer not null check (embedding_dim > 0),
   embedded_text      text not null,
@@ -77,7 +77,7 @@ create table if not exists tool_embeddings (
 -- 3. resource_sources: Origen de los datos
 create table if not exists resource_sources (
   id            uuid        primary key default gen_random_uuid(),
-  resource_id   text        not null references resources(id) on delete cascade,
+  resource_id   uuid        not null references resources(id) on delete cascade,
   source_url    text        not null,
   source_type   text        not null check (
                               source_type in ('manual','rss','x','newsletter','api')
@@ -92,7 +92,7 @@ create table if not exists resource_sources (
 create table if not exists ingestions (
   id                uuid         primary key default gen_random_uuid(),
   input_url         text         not null,
-  resource_id       text         references resources(id) on delete set null,
+  resource_id       uuid         references resources(id) on delete set null,
   status            text         not null check (status in ('success','failed','partial','partial_failed')),
   error_code        text,
   error_message     text,
@@ -110,22 +110,22 @@ create table if not exists ingestions (
 -- INDEXES
 create index if not exists resources_main_categories_idx on resources using gin(main_categories);
 create index if not exists resources_created_at_idx      on resources(created_at desc);
-create index if not exists tool_embeddings_embedding_idx on tool_embeddings using hnsw (embedding extensions.vector_cosine_ops);
+create index if not exists resource_embeddings_embedding_idx on resource_embeddings using hnsw (embedding extensions.vector_cosine_ops);
 
 -- RLS POLICIES
 alter table resources        enable row level security;
-alter table tool_embeddings  enable row level security;
+alter table resource_embeddings  enable row level security;
 alter table resource_sources enable row level security;
 alter table ingestions       enable row level security;
 
 -- Public read access
 create policy "resources_select_public" on resources for select to anon, authenticated using (true);
-create policy "tool_embeddings_select_public" on tool_embeddings for select to anon, authenticated using (true);
+create policy "resource_embeddings_select_public" on resource_embeddings for select to anon, authenticated using (true);
 create policy "resource_sources_select_public" on resource_sources for select to anon, authenticated using (true);
 
 -- Full Service access
 create policy "resources_service_all" on resources for all to service_role using (true) with check (true);
-create policy "tool_embeddings_service_all" on tool_embeddings for all to service_role using (true) with check (true);
+create policy "resource_embeddings_service_all" on resource_embeddings for all to service_role using (true) with check (true);
 create policy "resource_sources_service_all" on resource_sources for all to service_role using (true) with check (true);
 create policy "ingestions_service_all" on ingestions for all to service_role using (true) with check (true);
 
@@ -138,7 +138,7 @@ create or replace function match_resources(
   similarity_threshold float default 0.5
 )
 returns table (
-  id                text,
+  id                uuid,
   name              text,
   canonical_url     text,
   short_description text,
@@ -160,7 +160,7 @@ as $$
     r.logo_url,
     (1 - (te.embedding <=> query_embedding))::float as similarity
   from resources r
-  join tool_embeddings te on te.resource_id = r.id
+  join resource_embeddings te on te.resource_id = r.id
   where (filter_status is null or r.status = filter_status)
     and (filter_category is null or r.main_categories @> array[filter_category])
     and (1 - (te.embedding <=> query_embedding)) > similarity_threshold
@@ -168,6 +168,88 @@ as $$
   limit greatest(match_count, 1);
 $$;
 
+create or replace function match_resources_hybrid(
+  query_embedding        extensions.vector(1536),
+  query_text             text    default null,
+  match_count            int     default 10,
+  filter_main_categories text[]  default null,
+  filter_subcategories   text[]  default null,
+  filter_business_model  text    default null,
+  filter_technical_level text    default null,
+  filter_review_status   text[]  default null
+)
+returns table (
+  resource_id       uuid,
+  name              text,
+  canonical_url     text,
+  short_description text,
+  main_categories   text[],
+  tags              text[],
+  review_status     text,
+  confidence_score  numeric,
+  vector_score      float,
+  text_score        float,
+  hybrid_score      float
+)
+language sql
+stable
+as $$
+  select
+    r.id                                                         as resource_id,
+    r.name,
+    r.canonical_url,
+    r.short_description,
+    r.main_categories,
+    r.tags,
+    r.review_status,
+    r.confidence_score,
+    (1 - (re.embedding <=> query_embedding))::float              as vector_score,
+    case
+      when query_text is null or query_text = '' then 0.0
+      else coalesce(
+        ts_rank(
+          to_tsvector('english',
+            r.name || ' ' ||
+            r.short_description || ' ' ||
+            coalesce(r.long_description, '')
+          ),
+          websearch_to_tsquery('english', query_text)
+        )::float,
+        0.0
+      )
+    end                                                          as text_score,
+    (
+      0.7 * (1 - (re.embedding <=> query_embedding))::float
+      +
+      0.3 * case
+        when query_text is null or query_text = '' then 0.0
+        else coalesce(
+          ts_rank(
+            to_tsvector('english',
+              r.name || ' ' ||
+              r.short_description || ' ' ||
+              coalesce(r.long_description, '')
+            ),
+            websearch_to_tsquery('english', query_text)
+          )::float,
+          0.0
+        )
+      end
+    )                                                            as hybrid_score
+  from resources r
+  join resource_embeddings re on re.resource_id = r.id
+  where r.status = 'active'
+    and (filter_main_categories is null or r.main_categories && filter_main_categories)
+    and (filter_subcategories   is null or r.subcategories   && filter_subcategories)
+    and (filter_business_model  is null or r.business_model  = filter_business_model)
+    and (filter_technical_level is null or r.technical_level = filter_technical_level)
+    and (filter_review_status   is null or r.review_status   = any(filter_review_status))
+  order by hybrid_score desc
+  limit greatest(match_count, 1);
+$$;
+
+grant execute on function match_resources_hybrid to anon, authenticated, service_role;
+
 -- TRIGGERS
 create trigger resources_updated_at before update on resources for each row execute function update_updated_at();
-create trigger tool_embeddings_updated_at before update on tool_embeddings for each row execute function update_updated_at();
+create trigger resource_embeddings_updated_at before update on resource_embeddings for each row execute function update_updated_at();
