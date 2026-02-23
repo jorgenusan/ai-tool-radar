@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     # Ingestion & Logic
     ingestion_confidence_threshold: float = 0.7
-    chat_similarity_threshold: float = 0.4
+    chat_similarity_threshold: float = 0.25
     prompt_version: str = "v2"
 
     def cors_origins_list(self) -> list[str]:
