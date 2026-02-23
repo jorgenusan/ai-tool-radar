@@ -39,6 +39,10 @@ export default function Home() {
     loadTools();
   }, []);
 
+  const handleToolUpdate = (updatedTool: Tool) => {
+    setTools(prev => prev.map(t => t.id === updatedTool.id ? updatedTool : t));
+  };
+
   return (
     <div className="container mx-auto max-width-[1400px]">
       <CommandCenter 
@@ -48,7 +52,7 @@ export default function Home() {
       />
       
       {/* TOOL GRID GRID */}
-      <ToolList tools={tools} filters={filters} />
+      <ToolList tools={tools} filters={filters} onUpdate={handleToolUpdate} />
 
       {/* SYSTEM STATUS FEEDBACK */}
       <div className="flex w-full items-center justify-center border-t border-border-main py-12 px-6">

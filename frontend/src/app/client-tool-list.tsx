@@ -13,10 +13,16 @@ interface ClientToolListProps {
     conf_score: boolean;
     needs_review: boolean;
   };
+  onUpdate?: (updatedTool: Tool) => void;
 }
 
-export function ClientToolList({ tools, filters }: ClientToolListProps) {
+export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps) {
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
+
+  const handleUpdate = (updatedTool: Tool) => {
+    setSelectedTool(updatedTool);
+    if (onUpdate) onUpdate(updatedTool);
+  };
 
   const filteredTools = tools.filter(tool => {
     // Filter by needs_review if active
@@ -75,6 +81,7 @@ export function ClientToolList({ tools, filters }: ClientToolListProps) {
       <SystemInspector 
         tool={selectedTool} 
         onClose={() => setSelectedTool(null)} 
+        onUpdate={handleUpdate}
       />
     </>
   );
