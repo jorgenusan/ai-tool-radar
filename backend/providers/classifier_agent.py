@@ -7,30 +7,11 @@ import httpx
 from backend.config import Settings
 from backend.exceptions import ProviderError
 from backend.models.classification import ClassificationProviderResult, ClassificationResult
-
-CLASSIFIER_PROMPT_VERSION = "v2"
-
-CLASSIFIER_SYSTEM_PROMPT = """You are an AI resource catalog classifier.
-Classify a single AI-related URL into a structured catalog record.
-
-Rules:
-- Return valid JSON only.
-- Be concise and factual.
-- Use `resource_type` = \"tool\" unless content clearly indicates model, dataset,
-  paper, API, or repository.
-- `normalized_name` must be lowercase kebab-case.
-- `main_categories` should contain 1-3 categories.
-- `use_cases` should contain 1-3 short capability statements.
-- `confidence_score` must be a float between 0 and 1.
-- Mark duplicates only when the normalized name clearly matches an existing name list.
-- If duplicate, set `duplicate_of_name` to the matching normalized name.
-"""
+from backend.prompts import CLASSIFIER_SYSTEM_PROMPT
 
 
 class ClassifierAgentProvider:
     """LLM-based structured classification provider."""
-
-    prompt_version = CLASSIFIER_PROMPT_VERSION
 
     def __init__(self, settings: Settings) -> None:
         """Initialize classifier provider.
@@ -40,6 +21,7 @@ class ClassifierAgentProvider:
         """
         self._settings = settings
         self.model_name = settings.openai_classifier_model
+        self.prompt_version = settings.prompt_version
 
     async def classify(
         self,

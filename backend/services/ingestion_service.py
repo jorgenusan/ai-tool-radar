@@ -23,8 +23,6 @@ from backend.services.classification_service import classify_resource
 from backend.services.embedding_service import upsert_resource_embedding
 from backend.utils.normalizer import canonicalize_url
 
-CONFIDENCE_THRESHOLD = 0.7
-
 
 async def run_ingestion(
     db: AsyncClient,
@@ -156,10 +154,10 @@ async def run_ingestion(
             logo_url=result.logo_url,
             github_url=result.github_url,
             confidence_score=result.confidence_score,
-            needs_review=result.confidence_score < CONFIDENCE_THRESHOLD,
+            needs_review=result.confidence_score < settings.ingestion_confidence_threshold,
             review_status=(
                 "pending_review"
-                if result.confidence_score < CONFIDENCE_THRESHOLD
+                if result.confidence_score < settings.ingestion_confidence_threshold
                 else "auto_published"
             ),
             llm_model=classification.model_name,

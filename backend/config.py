@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     cors_allow_origins: str = ""
     app_env: str = "development"
 
+    # Ingestion & Logic
+    ingestion_confidence_threshold: float = 0.7
+    prompt_version: str = "v2"
+
     def cors_origins_list(self) -> list[str]:
         """Return configured CORS origins as a normalized list."""
         origins = [origin.strip() for origin in self.cors_allow_origins.split(",")]

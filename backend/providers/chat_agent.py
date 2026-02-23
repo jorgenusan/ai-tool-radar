@@ -7,25 +7,11 @@ import httpx
 from backend.config import Settings
 from backend.exceptions import ProviderError
 from backend.models.chat import HybridSearchItem
-
-CHAT_PROMPT_VERSION = "v1"
-
-CHAT_SYSTEM_PROMPT = """You are an AI tooling analyst assistant.
-You must answer using only the retrieved resource shortlist provided by the backend.
-
-Rules:
-- Do not invent tools that are not in the shortlist.
-- If the shortlist is empty, say no matching resources were found and ask a clarifying question.
-- Give concise recommendations with concrete reasons tied to the retrieved fields.
-- Mention resource names exactly as provided.
-- Prefer technical clarity over marketing language.
-"""
+from backend.prompts import CHAT_SYSTEM_PROMPT
 
 
 class ChatAgentProvider:
     """LLM-backed chat provider grounded on hybrid search results."""
-
-    prompt_version = CHAT_PROMPT_VERSION
 
     def __init__(self, settings: Settings) -> None:
         """Initialize chat provider.
@@ -35,6 +21,7 @@ class ChatAgentProvider:
         """
         self._settings = settings
         self.model_name = settings.openai_chat_model
+        self.prompt_version = settings.prompt_version
 
     async def generate_answer(
         self,
