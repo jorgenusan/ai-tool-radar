@@ -53,9 +53,9 @@ export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps
     <>
       <section className="grid grid-cols-12 border-l border-t border-border-main md:mx-6 min-h-[400px]">
         {filteredTools.length > 0 ? (
-          filteredTools.map((tool, idx) => (
-            <ToolCard 
-              key={tool.id} 
+          filteredTools.map((tool) => (
+            <ToolCard
+              key={tool.id}
               id={tool.id}
               name={tool.name}
               short_description={tool.short_description}
@@ -63,8 +63,8 @@ export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps
               technical_level={tool.technical_level}
               business_model={tool.business_model}
               stack_detected={tool.stack_detected}
+              tags={tool.tags}
               use_cases={tool.use_cases}
-              isFeatured={idx === 0}
               onClick={() => setSelectedTool(tool)}
             />
           ))

@@ -1,5 +1,3 @@
-import { ExternalLink, Terminal, Shield, Briefcase, Code, Database, Info } from "lucide-react";
-
 interface ToolCardProps {
   id: string;
   name: string;
@@ -8,8 +6,8 @@ interface ToolCardProps {
   technical_level?: string;
   business_model?: string;
   stack_detected?: string[];
+  tags?: string[];
   use_cases?: string[];
-  isFeatured?: boolean;
   onClick?: () => void;
 }
 
@@ -20,24 +18,25 @@ export function ToolCard({
   main_categories,
   technical_level,
   business_model,
-  stack_detected,
+  tags,
   use_cases,
-  isFeatured,
   onClick,
 }: ToolCardProps) {
+  const visibleUseCases = use_cases?.slice(0, 3) ?? [];
+  const visibleTags = tags?.slice(0, 4) ?? [];
+
   return (
     <div
       onClick={onClick}
-      className={`group relative flex cursor-pointer flex-col border-r border-b border-border-main bg-background p-8 transition-colors hover:z-10 hover:bg-surface-alt ${
-        isFeatured ? "col-span-full md:col-span-8" : "col-span-full md:col-span-4"
-      }`}
+      className="group relative col-span-full flex cursor-pointer flex-col border-r border-b border-border-main bg-background p-6 transition-colors hover:z-10 hover:bg-surface-alt md:col-span-4"
     >
       {/* FRAMING CORNERS (HOVER) */}
       <div className="pointer-events-none absolute -left-[1px] -top-[1px] h-3 w-3 border-l border-t border-accent opacity-0 transition-opacity group-hover:opacity-100" />
       <div className="pointer-events-none absolute -right-[1px] -bottom-[1px] h-3 w-3 border-r border-b border-accent opacity-0 transition-opacity group-hover:opacity-100" />
 
-      <div className="mb-6 flex items-start justify-between">
-        <div className="flex flex-wrap gap-2">
+      {/* HEADER */}
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {main_categories.map((cat) => (
             <span
               key={cat}
@@ -47,64 +46,67 @@ export function ToolCard({
             </span>
           ))}
         </div>
-        <span className="font-mono text-[9px] text-text-dim uppercase tracking-widest">
-          ID_REF: {id.slice(0, 8)}
+        <span className="shrink-0 font-mono text-[9px] text-text-dim uppercase tracking-widest">
+          ID_REF: {id.slice(0, 8).toUpperCase()}
         </span>
       </div>
 
-      <div className={`${isFeatured ? "flex flex-col gap-8 md:flex-row" : "flex flex-col"}`}>
-        <div className="flex-1">
-          <h3 className="mb-3 text-2xl font-black tracking-tight text-white md:text-3xl">
-            {name}
-          </h3>
-          <p className="mb-6 line-clamp-3 text-sm leading-relaxed text-text-dim">
-            {short_description}
-          </p>
+      {/* NAME + DESCRIPTION */}
+      <h3 className="mb-2 text-xl font-black tracking-tight text-white">
+        {name}
+      </h3>
+      <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-text-dim">
+        {short_description}
+      </p>
 
-          {use_cases && use_cases.length > 0 && (
-            <ul className="mb-6 space-y-2">
-              {use_cases.map((useCase, i) => (
-                <li key={i} className="flex items-start gap-3 font-mono text-[11px] text-foreground">
-                  <span className="text-accent">→</span> {useCase}
-                </li>
-              ))}
-            </ul>
-          )}
+      {/* USE CASES */}
+      {visibleUseCases.length > 0 && (
+        <ul className="mb-4 space-y-1.5">
+          {visibleUseCases.map((useCase, i) => (
+            <li key={i} className="flex items-start gap-2 font-mono text-xs leading-snug text-foreground">
+              <span className="mt-px shrink-0 text-accent">→</span>
+              <span className="line-clamp-1">{useCase}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* SPACER */}
+      <div className="flex-1" />
+
+      {/* SPECS — always at the bottom */}
+      <div className="mt-4 border-t border-border-main pt-3 flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
+          <span className="font-mono text-[8px] uppercase tracking-widest text-text-dim">Specs</span>
+          <div className="flex flex-wrap gap-1.5">
+            {technical_level && (
+              <span className="mono-tag border border-border-main px-2 py-0.5 text-text-dim uppercase">
+                {technical_level}
+              </span>
+            )}
+            {business_model && (
+              <span className="mono-tag border border-border-main px-2 py-0.5 text-text-dim uppercase">
+                {business_model}
+              </span>
+            )}
+            {!technical_level && !business_model && (
+              <span className="font-mono text-[9px] uppercase text-text-dim">METADATA_PENDING</span>
+            )}
+          </div>
         </div>
 
-        <div className={`${isFeatured ? "w-full shrink-0 md:w-64" : "w-full"}`}>
-          {/* TECHNICAL SPEC SHEET */}
-          <div className="mb-6 border border-border-main bg-white/[0.02] p-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
-                <span className="font-mono text-[8px] text-text-dim uppercase">Tech_Level</span>
-                <span className="font-mono text-[10px] text-foreground uppercase">
-                  {technical_level || "N/A"}
+        {visibleTags.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="font-mono text-[8px] uppercase tracking-widest text-text-dim">Tags</span>
+            <div className="flex flex-wrap gap-1">
+              {visibleTags.map((tag) => (
+                <span key={tag} className="mono-tag border border-border-main px-1.5 py-0.5 text-text-dim">
+                  #{tag.toUpperCase()}
                 </span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="font-mono text-[8px] text-text-dim uppercase">Pricing</span>
-                <span className="font-mono text-[10px] text-foreground uppercase">
-                  {business_model || "N/A"}
-                </span>
-              </div>
-              <div className="col-span-2 flex flex-col gap-1 border-t border-border-main pt-2">
-                <span className="font-mono text-[8px] text-text-dim uppercase">Detected_Stack</span>
-                <span className="font-mono text-[10px] text-foreground">
-                  {stack_detected?.join(", ") || "DETECTION_PENDING"}
-                </span>
-              </div>
+              ))}
             </div>
           </div>
-          
-          <div className="flex flex-wrap gap-1.5">
-            {stack_detected?.slice(0, 2).map((tag) => (
-              <span key={tag} className="mono-tag border border-border-main px-1.5 py-0.5 text-text-dim">
-                #{tag}
-              </span>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
