@@ -17,9 +17,12 @@ class Settings(BaseSettings):
 
     embedding_model: str = "openai:text-embedding-3-small"
     openai_api_key: str = ""
+    openai_chat_model: str = "gpt-4.1-mini"
+    openai_classifier_model: str = "gpt-4.1-mini"
     embeddings_timeout_seconds: float = 15.0
     embeddings_max_retries: int = 1
-    allow_stub_embeddings_fallback: bool = True
+    llm_timeout_seconds: float = 20.0
+    llm_max_retries: int = 1
     jina_api_key: str = ""
     jina_timeout_seconds: float = 20.0
     jina_max_retries: int = 1
@@ -30,6 +33,13 @@ class Settings(BaseSettings):
         """Return configured CORS origins as a normalized list."""
         origins = [origin.strip() for origin in self.cors_allow_origins.split(",")]
         return [origin for origin in origins if origin]
+
+    def validate_ai_required(self) -> None:
+        """Validate that required AI provider configuration is present."""
+        if not self.openai_api_key:
+            raise RuntimeError("OPENAI_API_KEY is required")
+        if not self.jina_api_key:
+            raise RuntimeError("JINA_API_KEY is required")
 
 
 @lru_cache

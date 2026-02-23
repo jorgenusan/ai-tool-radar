@@ -8,7 +8,7 @@ from supabase import AsyncClient
 from backend.crud.tool_embedding import tool_embedding
 from backend.models.embedding import EmbeddingUpsertResult, ToolEmbeddingUpsert
 from backend.models.resource import Resource
-from backend.providers.embeddings import EMBEDDING_DIMENSION, EmbeddingsProvider
+from backend.providers.embeddings import EmbeddingsProvider
 from backend.utils.text_builder import build_embedded_text
 from backend.utils.text_hash import sha256_text
 
@@ -28,7 +28,7 @@ async def upsert_resource_embedding(
         payload = ToolEmbeddingUpsert(
             resource_id=resource.id,
             embedding_model=embeddings_provider.model_name,
-            embedding_dim=EMBEDDING_DIMENSION,
+            embedding_dim=len(vector),
             embedded_text=embedded_text,
             embedded_text_hash=embedded_text_hash,
             embedding=vector,

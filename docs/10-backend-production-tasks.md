@@ -328,6 +328,58 @@ Regla de trabajo:
 
 ---
 
+## Fase H - AI Required (no stubs, no fake fallbacks)
+
+### T36. Enforce AI-required configuration and remove embedding stub fallback
+
+- [x] Estado: completada
+- Objetivo:
+  - Embeddings must require a real provider/API key
+  - No local stub fallback in runtime
+  - Fail fast when required AI configuration is missing
+- Criterios de aceptación:
+  - Missing `OPENAI_API_KEY` causes a controlled startup/runtime configuration error
+  - `EmbeddingsProvider` no longer returns deterministic stub vectors
+- Commit sugerido:
+  - `Enforce AI-required embeddings configuration`
+
+### T37. Real LLM classifier provider (structured output)
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Replace heuristic classifier stub with real LLM classification
+  - Keep typed structured output (`ClassificationResult`)
+- Criterios de aceptación:
+  - Classifier provider calls LLM API and validates parsed output
+  - Ingestion uses LLM classification path by default
+- Commit sugerido:
+  - `Implement LLM classifier provider`
+
+### T38. Real LLM chat provider (grounded answer generation)
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Replace template chat answer with LLM-generated grounded answer
+  - Force grounding on hybrid search results
+- Criterios de aceptación:
+  - `/chat` uses LLM provider when search returns results
+  - Output references retrieved resources in a grounded way
+- Commit sugerido:
+  - `Implement LLM chat provider`
+
+### T39. AI-required tests and docs update
+
+- [ ] Estado: pendiente
+- Objetivo:
+  - Update tests, runbook, and config docs for mandatory API keys
+- Criterios de aceptación:
+  - Tests use provider mocks (not runtime stubs)
+  - `backend/README.md` documents fail-fast AI configuration
+- Commit sugerido:
+  - `Update tests and docs for AI-required backend`
+
+---
+
 ## Milestone M1 (API funcional como se quiere)
 
 M1 se considera completado cuando:

@@ -30,7 +30,7 @@ async def test_chat_endpoint_returns_service_response(monkeypatch) -> None:
     monkeypatch.setattr(
         chat_router,
         "get_settings",
-        lambda: Settings(openai_api_key="", allow_stub_embeddings_fallback=True),
+        lambda: Settings(openai_api_key="test-key", jina_api_key="test-jina-key"),
     )
 
     response = await chat_router.chat(

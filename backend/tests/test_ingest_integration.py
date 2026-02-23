@@ -25,7 +25,7 @@ async def test_ingest_endpoint_returns_pipeline_status(monkeypatch, status: str)
     monkeypatch.setattr(
         ingest_router,
         "get_settings",
-        lambda: Settings(openai_api_key="", jina_api_key="", allow_stub_embeddings_fallback=True),
+        lambda: Settings(openai_api_key="test-key", jina_api_key="test-jina-key"),
     )
 
     response = await ingest_router.ingest(

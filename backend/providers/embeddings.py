@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 
 import httpx
 
 from backend.config import Settings
 from backend.exceptions import ProviderError
-
-EMBEDDING_DIMENSION = 1536
 
 
 @dataclass(frozen=True)
@@ -41,17 +38,19 @@ class EmbeddingsProvider:
             Embedding vector as a list of floats.
 
         Raises:
-            ProviderError: If the provider fails and stub fallback is disabled.
+            ProviderError: If the provider is not correctly configured or request fails.
         """
-        if self._model_config.provider == "openai" and self._settings.openai_api_key:
+        if self._model_config.provider == "openai":
+            if not self._settings.openai_api_key:
+                raise ProviderError(
+                    "OPENAI_API_KEY is required for embeddings",
+                    code="embedding_provider_not_configured",
+                )
             return await self._embed_with_openai(text, self._model_config.model)
 
-        if self._settings.allow_stub_embeddings_fallback:
-            return self._embed_with_stub(text)
-
         raise ProviderError(
-            "Embedding provider is not configured",
-            code="embedding_provider_not_configured",
+            "Unsupported embedding provider",
+            code="embedding_provider_unsupported",
         )
 
     def _parse_model_name(self, model_name: str) -> EmbeddingModelConfig:
@@ -136,21 +135,3 @@ class EmbeddingsProvider:
                 code="openai_embeddings_invalid",
             )
         return [float(value) for value in embedding]
-
-    def _embed_with_stub(self, text: str) -> list[float]:
-        """Return a deterministic placeholder embedding for local development.
-
-        Args:
-            text: Input text to embed.
-
-        Returns:
-            Deterministic embedding vector with the configured dimension.
-        """
-        digest = hashlib.sha256(text.encode("utf-8")).digest()
-        values: list[float] = []
-        while len(values) < EMBEDDING_DIMENSION:
-            for byte in digest:
-                values.append((byte / 255.0) * 2 - 1)
-                if len(values) == EMBEDDING_DIMENSION:
-                    break
-        return values

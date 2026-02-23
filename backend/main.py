@@ -13,6 +13,7 @@ from backend.error_handlers import register_error_handlers
 async def lifespan(app: FastAPI):
     """Handle application startup and shutdown lifecycle."""
     settings = get_settings()
+    settings.validate_ai_required()
     if settings.supabase_url and settings.supabase_service_role_key:
         await init_db_client(settings)
     yield
