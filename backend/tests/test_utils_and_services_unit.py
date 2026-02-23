@@ -6,7 +6,9 @@ import pytest
 
 from backend.config import Settings
 from backend.exceptions import ProviderError
+from backend.models.chat import HybridSearchItem
 from backend.models.resource import Resource
+from backend.providers.chat_agent import ChatAgentProvider
 from backend.providers.classifier_agent import ClassifierAgentProvider
 from backend.providers.embeddings import EmbeddingsProvider
 from backend.utils.normalizer import canonicalize_url
@@ -99,6 +101,39 @@ async def test_classifier_provider_raises_on_invalid_json(monkeypatch) -> None:
 
     with pytest.raises(ProviderError):
         await provider.classify(url="https://example.com", content="content", existing_names=[])
+
+
+@pytest.mark.asyncio
+async def test_chat_provider_returns_llm_content(monkeypatch) -> None:
+    """Verify chat provider returns grounded LLM content."""
+    provider = ChatAgentProvider(Settings(openai_api_key="test-key", jina_api_key="test-jina-key"))
+
+    async def fake_call_openai(payload: dict[str, object]) -> str:
+        assert "messages" in payload
+        return "Use Test Tool because it matches automation workflows."
+
+    monkeypatch.setattr(provider, "_call_openai", fake_call_openai)
+
+    answer = await provider.generate_answer(
+        query="automation tool",
+        results=[
+            HybridSearchItem(
+                resource_id=UUID("00000000-0000-0000-0000-000000000010"),
+                name="Test Tool",
+                canonical_url="https://example.com",
+                short_description="Automation tool",
+                main_categories=["automation"],
+                tags=["workflow"],
+                review_status="auto_published",
+                confidence_score=0.9,
+                vector_score=0.9,
+                text_score=0.8,
+                hybrid_score=0.88,
+            )
+        ],
+    )
+
+    assert "Test Tool" in answer
 
 
 @pytest.mark.asyncio

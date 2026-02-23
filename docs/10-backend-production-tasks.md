@@ -357,7 +357,7 @@ Regla de trabajo:
 
 ### T38. Real LLM chat provider (grounded answer generation)
 
-- [ ] Estado: pendiente
+- [x] Estado: completada
 - Objetivo:
   - Replace template chat answer with LLM-generated grounded answer
   - Force grounding on hybrid search results

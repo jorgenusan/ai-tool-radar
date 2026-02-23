@@ -3,6 +3,7 @@ from __future__ import annotations
 from supabase import AsyncClient
 
 from backend.models.chat import ChatRequest, ChatResponse
+from backend.providers.chat_agent import ChatAgentProvider
 from backend.providers.embeddings import EmbeddingsProvider
 from backend.services.search_service import search_hybrid
 
@@ -12,8 +13,9 @@ async def run_chat(
     *,
     request: ChatRequest,
     embeddings_provider: EmbeddingsProvider,
+    chat_provider: ChatAgentProvider,
 ) -> ChatResponse:
-    """Execute the baseline chat flow using hybrid search."""
+    """Execute grounded chat flow using hybrid search plus LLM answer generation."""
     search_result = await search_hybrid(
         db,
         query=request.query,
@@ -21,12 +23,10 @@ async def run_chat(
         filters=request.filters,
         limit=request.limit,
     )
-    if not search_result.items:
-        answer = "No matching resources were found."
-    else:
-        top_names = ", ".join(item.name for item in search_result.items[:3])
-        source_hint = "text fallback" if search_result.fallback_used else "hybrid search"
-        answer = f"Top matches from {source_hint}: {top_names}."
+    answer = await chat_provider.generate_answer(
+        query=request.query,
+        results=search_result.items,
+    )
     return ChatResponse(
         answer=answer,
         results=search_result.items,
