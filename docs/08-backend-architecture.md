@@ -189,7 +189,7 @@ GEMINI_API_KEY=
 
 JINA_API_KEY=jina_...
 SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=eyJ...
+SUPABASE_SECRET_KEY=sb_secret_...
 
 CONFIDENCE_THRESHOLD=0.70
 PROMPT_VERSION=v1
@@ -216,7 +216,7 @@ class Settings(BaseSettings):
 
     jina_api_key: str
     supabase_url: str
-    supabase_service_role_key: str
+    supabase_secret_key: str
 
     confidence_threshold: float = Field(default=0.70, ge=0.0, le=1.0)
     prompt_version: str = "v1"
@@ -633,7 +633,7 @@ uv run pre-commit autoupdate
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...   # scoped key, solo lectura
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...   # scoped key, solo lectura
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 

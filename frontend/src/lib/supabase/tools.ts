@@ -2,16 +2,16 @@ import { createClient } from '@supabase/supabase-js';
 import { Tool } from '@/types/database';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabasePublicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLIC_KEY || '';
+const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
 
 // Initialize client only if credentials exist
-if (!supabaseUrl || !supabasePublicKey) {
+if (!supabaseUrl || !supabasePublishableKey) {
   console.log('--- SYSTEM_SIGNAL: SUPABASE_OFFLINE // MISSING_ENV_VARS ---');
   console.log('--- SYSTEM_SIGNAL: FALLBACK_TO_MOCK_DATA_STREAM ---');
 }
 
-export const supabase = (supabaseUrl && supabasePublicKey) 
-  ? createClient(supabaseUrl, supabasePublicKey)
+export const supabase = (supabaseUrl && supabasePublishableKey) 
+  ? createClient(supabaseUrl, supabasePublishableKey)
   : null;
 
 /**

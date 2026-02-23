@@ -13,10 +13,10 @@ async def init_db_client(settings: Settings) -> AsyncClient:
     if _db_client is not None:
         return _db_client
 
-    if not settings.supabase_url or not settings.supabase_service_role_key:
+    if not settings.supabase_url or not settings.supabase_secret_key:
         raise RuntimeError("Supabase settings are not configured")
 
-    _db_client = await acreate_client(settings.supabase_url, settings.supabase_service_role_key)
+    _db_client = await acreate_client(settings.supabase_url, settings.supabase_secret_key)
     return _db_client
 
 

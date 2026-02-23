@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     api_prefix: str = "/v1"
 
     supabase_url: str = ""
-    supabase_service_role_key: str = ""
+    supabase_secret_key: str = ""
 
     embedding_model: str = "openai:text-embedding-3-small"
     openai_api_key: str = ""
@@ -38,12 +38,16 @@ class Settings(BaseSettings):
         origins = [origin.strip() for origin in self.cors_allow_origins.split(",")]
         return [origin for origin in origins if origin]
 
-    def validate_ai_required(self) -> None:
-        """Validate that required AI provider configuration is present."""
+    def validate_config(self) -> None:
+        """Validate that required configuration is present."""
         if not self.openai_api_key:
             raise RuntimeError("OPENAI_API_KEY is required")
         if not self.jina_api_key:
             raise RuntimeError("JINA_API_KEY is required")
+        if not self.supabase_url:
+            raise RuntimeError("SUPABASE_URL is required")
+        if not self.supabase_secret_key:
+            raise RuntimeError("SUPABASE_SECRET_KEY is required")
 
 
 @lru_cache

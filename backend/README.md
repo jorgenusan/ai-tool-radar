@@ -48,7 +48,7 @@ APP_ENV=development
 API_PREFIX=/v1
 
 SUPABASE_URL=https://<project>.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+SUPABASE_SECRET_KEY=<service-role-key>
 
 # OpenAI (required: embeddings + classifier + chat)
 EMBEDDING_MODEL=openai:text-embedding-3-small
@@ -138,7 +138,7 @@ uv run pre-commit run --all-files
 ## Troubleshooting
 
 - `500` on startup with Supabase:
-  - Check `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+  - Check `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
 - Startup fails with AI config error:
   - Confirm `OPENAI_API_KEY` and `JINA_API_KEY` are set in `backend/.env`.
 - Empty hybrid search results:
