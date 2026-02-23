@@ -42,7 +42,7 @@ export function SystemFooter() {
         </div>
       </div>
       <div className="flex gap-4 text-accent">
-        <div className="hidden md:block">RADAR_OS_v1.0.4</div>
+        <div className="hidden md:block">RADAR_OS_v{process.env.NEXT_PUBLIC_APP_VERSION}</div>
         <div className="text-accent">© 2026 AI_TOOL_RADAR</div>
       </div>
     </footer>
