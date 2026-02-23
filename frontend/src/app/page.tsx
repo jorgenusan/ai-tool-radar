@@ -83,13 +83,6 @@ export default function Home() {
       
       {/* TOOL GRID GRID */}
       <ToolList tools={displayedTools} filters={filters} onUpdate={handleToolUpdate} />
-
-      {/* SYSTEM STATUS FEEDBACK */}
-      <div className="flex w-full items-center justify-center border-t border-border-main py-12 px-6">
-        <div className="font-mono text-[10px] text-text-dim uppercase tracking-[0.3em]">
-          RADAR_ACTIVE // TOTAL_RECORDS: {tools.length} // GRID_SYNC_OK
-        </div>
-      </div>
     </div>
   );
 }

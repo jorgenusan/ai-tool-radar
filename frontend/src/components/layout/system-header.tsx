@@ -4,19 +4,19 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase/tools";
 
 export function SystemHeader() {
+  const [mounted, setMounted] = useState(false);
   const [status, setStatus] = useState({
     backend: "CONNECTING",
     supabase: "CONNECTING",
   });
 
   const checkHealth = useCallback(async () => {
-    // 1. Check Backend
     const getBackendStatus = async () => {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
         const res = await fetch(`${apiUrl}/v1/health`, { 
           cache: 'no-store',
-          signal: AbortSignal.timeout(5000) // Timeout de 5s para no bloquear
+          signal: AbortSignal.timeout(5000)
         });
         return res.ok ? "ACTIVE" : "ERROR";
       } catch {
@@ -24,7 +24,6 @@ export function SystemHeader() {
       }
     };
 
-    // 2. Check Supabase (Best practice: light head query)
     const getSupabaseStatus = async () => {
       if (!supabase) return "CONFIG_ERROR";
       try {
@@ -34,7 +33,6 @@ export function SystemHeader() {
           .limit(1);
         
         if (error) {
-          // Si el error es de red, es DOWN. Si es de permisos/otros, es ERROR.
           return error.code === 'PGRST301' || error.message.includes('fetch') ? "DOWN" : "ERROR";
         }
         return "CONNECTED";
@@ -52,10 +50,19 @@ export function SystemHeader() {
   }, []);
 
   useEffect(() => {
+    setMounted(true);
     checkHealth();
-    const interval = setInterval(checkHealth, 60000); // 1 minuto es suficiente para salud general
+    const interval = setInterval(checkHealth, 60000);
     return () => clearInterval(interval);
   }, [checkHealth]);
+
+  // Contenido base para evitar Hydration Mismatch
+  const renderStatus = (label: string, value: string, isActive: boolean) => (
+    <div className="flex items-center gap-2">
+      <div className={`h-1.5 w-1.5 rounded-full ${!mounted ? 'bg-muted' : isActive ? 'animate-pulse bg-accent' : 'bg-destructive'}`} />
+      {label}: {mounted ? value : '...'}
+    </div>
+  );
 
   return (
     <nav className="sticky top-0 z-50 flex h-14 w-full items-center justify-between border-b border-border-main bg-background/80 px-6 backdrop-blur-sm">
@@ -65,14 +72,8 @@ export function SystemHeader() {
         </div>
       </div>
       <div className="hidden font-mono text-[10px] tracking-widest text-accent sm:flex sm:gap-6">
-        <div className="flex items-center gap-2">
-          <div className={`h-1.5 w-1.5 rounded-full ${status.backend === 'ACTIVE' ? 'animate-pulse bg-accent' : 'bg-destructive'}`} />
-          BACKEND_CORE: {status.backend}
-        </div>
-        <div className="flex items-center gap-2">
-          <div className={`h-1.5 w-1.5 rounded-full ${status.supabase === 'CONNECTED' ? 'animate-pulse bg-accent' : 'bg-destructive'}`} />
-          DB_SUPABASE: {status.supabase}
-        </div>
+        {renderStatus('BACKEND_CORE', status.backend, status.backend === 'ACTIVE')}
+        {renderStatus('DB_SUPABASE', status.supabase, status.supabase === 'CONNECTED')}
       </div>
     </nav>
   );

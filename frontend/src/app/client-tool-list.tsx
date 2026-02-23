@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tool } from "@/types/database";
 import { ToolCard } from "@/components/ui/tool-card";
 import { SystemInspector } from "@/components/ui/system-inspector";
@@ -18,6 +18,13 @@ interface ClientToolListProps {
 
 export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps) {
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
+
+  useEffect(() => {
+    // Dispatch system ready event with total count
+    window.dispatchEvent(new CustomEvent('radar-system-ready', { 
+      detail: { count: tools.length } 
+    }));
+  }, [tools.length]);
 
   const handleUpdate = (updatedTool: Tool) => {
     setSelectedTool(updatedTool);
