@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,18 +9,23 @@ import { cn } from "@/lib/utils";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-export function CommandCenter() {
+interface CommandCenterProps {
+  filters: {
+    resource_type: string[];
+    main_categories: string[];
+    conf_score: boolean;
+    needs_review: boolean;
+  };
+  onFilterChange: (filters: any) => void;
+  availableCategories: string[];
+}
+
+export function CommandCenter({ filters, onFilterChange, availableCategories }: CommandCenterProps) {
+  const router = useRouter();
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  
-  // Filters state
-  const [filters, setFilters] = useState({
-    resource_type: ["tool"],
-    main_categories: [] as string[],
-    conf_score: false,
-  });
 
   const isUrl = (str: string) => {
     const pattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([\/\w .-]*)*\/?$/;
@@ -54,6 +60,7 @@ export function CommandCenter() {
       if (response.ok) {
         setStatusMessage(`SUCCESS> RESOURCE_ID: ${data.resource_id.slice(0, 8)} // STATUS: ${data.status}`);
         setInputValue("");
+        router.refresh();
       } else {
         setStatusMessage(`ERROR> ${data.detail || "INGESTION_FAILED"}`);
       }
@@ -102,12 +109,21 @@ export function CommandCenter() {
   };
 
   const toggleCategory = (cat: string) => {
-    setFilters(prev => ({
-      ...prev,
-      main_categories: prev.main_categories.includes(cat) 
-        ? prev.main_categories.filter(c => c !== cat) 
-        : [...prev.main_categories, cat]
-    }));
+    onFilterChange({
+      ...filters,
+      main_categories: filters.main_categories.includes(cat) 
+        ? filters.main_categories.filter(c => c !== cat) 
+        : [...filters.main_categories, cat]
+    });
+  };
+
+  const toggleResourceType = (type: string) => {
+    onFilterChange({
+      ...filters,
+      resource_type: filters.resource_type.includes(type)
+        ? filters.resource_type.filter(t => t !== type)
+        : [...filters.resource_type, type]
+    });
   };
 
   return (
@@ -150,7 +166,7 @@ export function CommandCenter() {
       )}
 
       {/* PARAMETER RAIL */}
-      <div className="flex w-full items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
+      <div className="flex w-full items-center gap-3">
         <span className="shrink-0 font-mono text-[10px] text-text-dim">QUICK_FILTERS &gt;</span>
         <Button 
           variant="outline" 
@@ -159,11 +175,11 @@ export function CommandCenter() {
             "font-mono transition-colors",
             filters.main_categories.length === 0 ? "border-accent bg-accent-dim text-accent" : "text-text-dim"
           )}
-          onClick={() => setFilters(prev => ({ ...prev, main_categories: [] }))}
+          onClick={() => onFilterChange({ ...filters, main_categories: [] })}
         >
           ALL_ITEMS
         </Button>
-        {["agents", "models", "automation", "infra-deployment"].map((cat) => (
+        {availableCategories.map((cat) => (
           <Button 
             key={cat}
             variant="outline" 
@@ -177,7 +193,7 @@ export function CommandCenter() {
             [{cat.replace('-', '_')}]
           </Button>
         ))}
-        <div className="h-4 w-[1px] shrink-0 bg-border-main" />
+        <div className="h-4 w-[1px] shrink-0 bg-border-main mx-1" />
         <Button 
           variant="outline" 
           size="xs"
@@ -199,15 +215,27 @@ export function CommandCenter() {
             <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">Resource_Type</span>
             <div className="flex flex-col gap-3 font-mono text-xs text-text-dim">
               <div className="flex items-center space-x-2">
-                <Checkbox id="tool" checked={filters.resource_type.includes("tool")} onCheckedChange={() => {}} />
+                <Checkbox 
+                  id="tool" 
+                  checked={filters.resource_type.includes("tool")} 
+                  onCheckedChange={() => toggleResourceType("tool")} 
+                />
                 <label htmlFor="tool" className="cursor-pointer hover:text-foreground">TOOL</label>
               </div>
               <div className="flex items-center space-x-2">
-                <Checkbox id="model" checked={filters.resource_type.includes("model")} onCheckedChange={() => {}} />
+                <Checkbox 
+                  id="model" 
+                  checked={filters.resource_type.includes("model")} 
+                  onCheckedChange={() => toggleResourceType("model")} 
+                />
                 <label htmlFor="model" className="cursor-pointer hover:text-foreground">MODEL</label>
               </div>
               <div className="flex items-center space-x-2">
-                <Checkbox id="api" checked={filters.resource_type.includes("api")} onCheckedChange={() => {}} />
+                <Checkbox 
+                  id="api" 
+                  checked={filters.resource_type.includes("api")} 
+                  onCheckedChange={() => toggleResourceType("api")} 
+                />
                 <label htmlFor="api" className="cursor-pointer hover:text-foreground">API</label>
               </div>
             </div>
@@ -233,7 +261,12 @@ export function CommandCenter() {
             <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">System_Flags</span>
             <div className="flex flex-col gap-3 font-mono text-xs">
               <div className="flex items-center space-x-2 text-yellow-500">
-                <Checkbox id="review" className="border-yellow-500/50 data-[state=checked]:bg-yellow-500 data-[state=checked]:text-black" />
+                <Checkbox 
+                  id="review" 
+                  className="border-yellow-500/50 data-[state=checked]:bg-yellow-500 data-[state=checked]:text-black"
+                  checked={filters.needs_review}
+                  onCheckedChange={(checked) => onFilterChange({ ...filters, needs_review: !!checked })}
+                />
                 <label htmlFor="review" className="cursor-pointer hover:brightness-110">NEEDS_REVIEW</label>
               </div>
               <div className="flex items-center space-x-2 text-accent">
@@ -241,7 +274,7 @@ export function CommandCenter() {
                   id="conf" 
                   className="border-accent/50"
                   checked={filters.conf_score}
-                  onCheckedChange={(checked) => setFilters(prev => ({ ...prev, conf_score: !!checked }))}
+                  onCheckedChange={(checked) => onFilterChange({ ...filters, conf_score: !!checked })}
                 />
                 <label htmlFor="conf" className="cursor-pointer hover:brightness-110">CONF_SCORE &gt; 0.9</label>
               </div>

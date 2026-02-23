@@ -7,29 +7,69 @@ import { SystemInspector } from "@/components/ui/system-inspector";
 
 interface ClientToolListProps {
   tools: Tool[];
+  filters: {
+    resource_type: string[];
+    main_categories: string[];
+    conf_score: boolean;
+    needs_review: boolean;
+  };
 }
 
-export function ClientToolList({ tools }: ClientToolListProps) {
+export function ClientToolList({ tools, filters }: ClientToolListProps) {
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
+
+  const filteredTools = tools.filter(tool => {
+    // Filter by needs_review if active
+    if (filters.needs_review && !tool.needs_review) return false;
+
+    // Filter by resource type if any selected
+    if (filters.resource_type.length > 0) {
+      if (!filters.resource_type.includes(tool.resource_type)) return false;
+    }
+
+    // Filter by main category if any selected
+    if (filters.main_categories.length > 0) {
+      const hasCategory = tool.main_categories?.some(cat => 
+        filters.main_categories.includes(cat)
+      );
+      if (!hasCategory) return false;
+    }
+
+    // Filter by confidence score
+    if (filters.conf_score) {
+      if ((tool.confidence_score || 0) < 0.9) return false;
+    }
+
+    return true;
+  });
 
   return (
     <>
-      <section className="grid grid-cols-12 border-l border-t border-border-main md:mx-6">
-        {tools.map((tool, idx) => (
-          <ToolCard 
-            key={tool.id} 
-            id={tool.id}
-            name={tool.name}
-            short_description={tool.short_description}
-            main_categories={tool.main_categories}
-            technical_level={tool.technical_level}
-            business_model={tool.business_model}
-            stack_detected={tool.stack_detected}
-            use_cases={tool.use_cases}
-            isFeatured={idx === 0} // Feature the first one for the demo
-            onClick={() => setSelectedTool(tool)}
-          />
-        ))}
+      <section className="grid grid-cols-12 border-l border-t border-border-main md:mx-6 min-h-[400px]">
+        {filteredTools.length > 0 ? (
+          filteredTools.map((tool, idx) => (
+            <ToolCard 
+              key={tool.id} 
+              id={tool.id}
+              name={tool.name}
+              short_description={tool.short_description}
+              main_categories={tool.main_categories}
+              technical_level={tool.technical_level}
+              business_model={tool.business_model}
+              stack_detected={tool.stack_detected}
+              use_cases={tool.use_cases}
+              isFeatured={idx === 0}
+              onClick={() => setSelectedTool(tool)}
+            />
+          ))
+        ) : (
+          <div className="col-span-12 flex flex-col items-center justify-center py-24 text-center">
+            <div className="mb-4 font-mono text-sm text-accent">[NO_RESOURCES_MATCHING_PARAMETERS]</div>
+            <div className="font-mono text-[10px] text-text-dim uppercase tracking-widest">
+              Try adjusting your filters or search query
+            </div>
+          </div>
+        )}
       </section>
 
       <SystemInspector 

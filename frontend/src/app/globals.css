@@ -98,6 +98,14 @@ body {
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
+
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer base {
