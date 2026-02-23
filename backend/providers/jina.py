@@ -24,7 +24,9 @@ class JinaProvider:
         Raises:
             ProviderError: If the request fails or the response is empty.
         """
-        reader_url = f"https://r.jina.ai/http://{url.removeprefix('https://').removeprefix('http://')}"
+        reader_url = (
+            f"https://r.jina.ai/http://{url.removeprefix('https://').removeprefix('http://')}"
+        )
         headers: dict[str, str] = {}
         if self._settings.jina_api_key:
             headers["Authorization"] = f"Bearer {self._settings.jina_api_key}"

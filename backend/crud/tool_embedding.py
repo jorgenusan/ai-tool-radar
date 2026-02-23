@@ -21,4 +21,3 @@ class CRUDToolEmbedding:
 
 
 tool_embedding = CRUDToolEmbedding()
-

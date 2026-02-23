@@ -30,4 +30,3 @@ class ProviderError(DomainError):
 
     code = "provider_error"
     status_code = 502
-

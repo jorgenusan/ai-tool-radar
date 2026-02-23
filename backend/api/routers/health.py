@@ -7,4 +7,3 @@ router = APIRouter()
 async def health() -> dict[str, str]:
     """Return a basic health response."""
     return {"status": "ok"}
-

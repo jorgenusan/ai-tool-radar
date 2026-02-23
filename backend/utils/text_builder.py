@@ -12,4 +12,3 @@ def build_embedded_text(resource: Resource) -> str:
         " ".join(resource.use_cases),
     ]
     return "\n".join(part for part in parts if part.strip())
-
