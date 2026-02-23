@@ -143,12 +143,18 @@ export function CommandCenter({ filters, onFilterChange, availableCategories }: 
           onKeyDown={onKeyDown}
           disabled={isLoading}
           placeholder={isLoading ? "COMMUNICATING_WITH_SERVER..." : "PASTE_URL, ASK_OR_FILTER..."}
-          className="w-full bg-transparent pl-[100px] pr-20 py-4 font-mono text-base text-foreground outline-none placeholder:text-text-dim disabled:opacity-50"
+          className="w-full bg-transparent pl-[100px] pr-32 py-4 font-mono text-base text-foreground outline-none placeholder:text-text-dim disabled:opacity-50"
         />
-        <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2 font-mono text-[10px] text-text-dim">
-          <kbd className="border border-border-main px-1">CTRL</kbd>
-          <span>+</span>
-          <kbd className="border border-border-main px-1">K</kbd>
+        <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-2">
+          {inputValue.trim().length > 0 && !isLoading && (
+            <Button 
+              size="xs"
+              onClick={handleCommand}
+              className="h-8 border border-accent/40 bg-accent-dim px-3 font-mono text-[10px] font-bold text-accent hover:bg-accent hover:text-black transition-all animate-in fade-in zoom-in-95 duration-200"
+            >
+              RUN_EXECUTION [ENTER]
+            </Button>
+          )}
         </div>
         
         {/* SCAN LINE ANIMATION (FOCUSED OR LOADING) */}
