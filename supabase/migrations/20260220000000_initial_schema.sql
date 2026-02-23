@@ -1,26 +1,11 @@
 -- ============================================================
--- AI Tool Radar - Initial Schema v1
--- ============================================================
---
--- Terminologia:
---   resource     = un recurso de IA catalogado (herramienta, modelo, paper, repo, etc.)
---   resource_type = tipo del recurso (tool, model, api, framework, dataset, paper, newsletter, repo)
---   agent tool   = funcion que el LLM puede invocar durante su razonamiento (termino de pydantic-ai)
---                  No tiene relacion con esta tabla.
+-- AI Tool Radar - Initial Schema v1 (CONSOLIDATED)
 -- ============================================================
 
-
--- ============================================================
 -- EXTENSIONS
--- ============================================================
-
 create extension if not exists vector with schema extensions;
 
-
--- ============================================================
 -- FUNCTIONS
--- ============================================================
-
 create or replace function update_updated_at()
 returns trigger as $$
 begin
@@ -29,14 +14,11 @@ begin
 end;
 $$ language plpgsql;
 
-
--- ============================================================
 -- TABLES
--- ============================================================
 
--- resources: entidad canonica de cada recurso de IA catalogado
+-- 1. resources: Entidad canónica (ID como TEXT para slugs/IDs legibles)
 create table if not exists resources (
-  id                uuid         primary key default gen_random_uuid(),
+  id                text         primary key,
   name              text         not null,
   normalized_name   text         not null unique,
   canonical_url     text         not null unique,
@@ -45,12 +27,8 @@ create table if not exists resources (
                                    'tool','model','api','framework',
                                    'dataset','paper','newsletter','repo'
                                  )),
-  main_categories   text[]       not null check (
-                                   cardinality(main_categories) between 1 and 2
-                                 ),
-  subcategories     text[]       not null default '{}' check (
-                                   cardinality(subcategories) <= 3
-                                 ),
+  main_categories   text[]       not null,
+  subcategories     text[]       not null default '{}',
   short_description text         not null,
   long_description  text,
   use_cases         text[]       not null default '{}',
@@ -59,9 +37,7 @@ create table if not exists resources (
                                    'open-source','freemium','paid','api-pricing'
                                  )),
   stack_detected    text[]       not null default '{}',
-  tags              text[]       not null default '{}' check (
-                                   cardinality(tags) <= 10
-                                 ),
+  tags              text[]       not null default '{}',
   logo_url          text,
   github_url        text,
   status            text         not null default 'active' check (
@@ -77,17 +53,31 @@ create table if not exists resources (
   taxonomy_version  text         not null default 'v1',
   llm_model         text,
   prompt_version    text,
-  -- vector: embedding del texto concatenado (name + categories + description + use_cases + tags)
-  embedding         extensions.vector(1536),
-  embedded_text_hash text,       -- hash del texto embebido, para detectar cuando re-embeber
+  needs_reembed     boolean      not null default false,
   created_at        timestamptz  not null default now(),
   updated_at        timestamptz  not null default now()
 );
 
--- resource_sources: historial de fuentes donde se descubrio el recurso
+-- 2. tool_embeddings: Capa semántica (Separada para performance y flexibilidad)
+create table if not exists tool_embeddings (
+  id                 uuid primary key default gen_random_uuid(),
+  resource_id        text not null references resources(id) on delete cascade,
+  embedding_model    text not null,
+  embedding_dim      integer not null check (embedding_dim > 0),
+  embedded_text      text not null,
+  embedded_text_hash text not null,
+  embedding          extensions.vector(1536) not null,
+  source_version     integer not null default 1 check (source_version > 0),
+  indexed_at         timestamptz not null default now(),
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now(),
+  unique(resource_id)
+);
+
+-- 3. resource_sources: Origen de los datos
 create table if not exists resource_sources (
   id            uuid        primary key default gen_random_uuid(),
-  resource_id   uuid        not null references resources(id) on delete cascade,
+  resource_id   text        not null references resources(id) on delete cascade,
   source_url    text        not null,
   source_type   text        not null check (
                               source_type in ('manual','rss','x','newsletter','api')
@@ -98,12 +88,12 @@ create table if not exists resource_sources (
   unique(resource_id, source_url)
 );
 
--- ingestions: auditoria de cada ejecucion del pipeline
+-- 4. ingestions: Auditoría del pipeline
 create table if not exists ingestions (
   id                uuid         primary key default gen_random_uuid(),
   input_url         text         not null,
-  resource_id       uuid         references resources(id) on delete set null,
-  status            text         not null check (status in ('success','failed','partial')),
+  resource_id       text         references resources(id) on delete set null,
+  status            text         not null check (status in ('success','failed','partial','partial_failed')),
   error_code        text,
   error_message     text,
   raw_extraction    jsonb,
@@ -111,92 +101,55 @@ create table if not exists ingestions (
   confidence_score  numeric(5,4) check (confidence_score between 0 and 1),
   llm_model         text,
   prompt_version    text,
-  latency_ms        integer,
-  token_input       integer,
-  token_output      integer,
-  cost_usd          numeric(10,6),
+  embedding_status  text         check (embedding_status in ('pending', 'success', 'failed', 'skipped')),
+  started_at        timestamptz  not null default now(),
+  finished_at       timestamptz,
   created_at        timestamptz  not null default now()
 );
 
-
--- ============================================================
 -- INDEXES
--- ============================================================
-
--- resources: arrays
 create index if not exists resources_main_categories_idx on resources using gin(main_categories);
-create index if not exists resources_subcategories_idx   on resources using gin(subcategories);
-create index if not exists resources_tags_idx            on resources using gin(tags);
-
--- resources: escalares
-create index if not exists resources_domain_idx          on resources(domain);
-create index if not exists resources_status_idx          on resources(status);
-create index if not exists resources_review_status_idx   on resources(review_status);
-create index if not exists resources_needs_review_idx    on resources(needs_review) where needs_review = true;
 create index if not exists resources_created_at_idx      on resources(created_at desc);
+create index if not exists tool_embeddings_embedding_idx on tool_embeddings using hnsw (embedding extensions.vector_cosine_ops);
 
--- resources: full-text search
-create index if not exists resources_fts_idx on resources using gin(
-  to_tsvector('english',
-    name || ' ' ||
-    short_description || ' ' ||
-    coalesce(long_description, '')
-  )
-);
+-- RLS POLICIES
+alter table resources        enable row level security;
+alter table tool_embeddings  enable row level security;
+alter table resource_sources enable row level security;
+alter table ingestions       enable row level security;
 
--- resources: vector (HNSW para cosine similarity)
--- m=16, ef_construction=64 son valores seguros para volumen inicial
-create index if not exists resources_embedding_idx
-  on resources using hnsw (embedding extensions.vector_cosine_ops)
-  with (m = 16, ef_construction = 64);
+-- Public read access
+create policy "resources_select_public" on resources for select to anon, authenticated using (true);
+create policy "tool_embeddings_select_public" on tool_embeddings for select to anon, authenticated using (true);
+create policy "resource_sources_select_public" on resource_sources for select to anon, authenticated using (true);
 
--- resource_sources
-create index if not exists resource_sources_resource_id_idx  on resource_sources(resource_id);
-create index if not exists resource_sources_source_type_idx  on resource_sources(source_type);
+-- Full Service access
+create policy "resources_service_all" on resources for all to service_role using (true) with check (true);
+create policy "tool_embeddings_service_all" on tool_embeddings for all to service_role using (true) with check (true);
+create policy "resource_sources_service_all" on resource_sources for all to service_role using (true) with check (true);
+create policy "ingestions_service_all" on ingestions for all to service_role using (true) with check (true);
 
--- ingestions
-create index if not exists ingestions_resource_id_idx  on ingestions(resource_id);
-create index if not exists ingestions_status_idx       on ingestions(status);
-create index if not exists ingestions_created_at_idx   on ingestions(created_at desc);
-
-
--- ============================================================
--- TRIGGERS
--- ============================================================
-
-create trigger resources_updated_at
-  before update on resources
-  for each row execute function update_updated_at();
-
-
--- ============================================================
--- SEARCH FUNCTION
--- ============================================================
-
--- Busqueda semantica sobre el catalogo de recursos.
--- Combina similitud vectorial con filtros de metadata.
--- Llamada desde el backend FastAPI (chat_service).
+-- FUNCTIONS & RPC
 create or replace function match_resources(
   query_embedding      extensions.vector(1536),
-  match_count          int     default 10,
-  filter_category      text    default null,   -- filtra por main_categories
-  filter_status        text    default 'active',
-  similarity_threshold float   default 0.5
+  match_count          int default 10,
+  filter_category      text default null,
+  filter_status        text default 'active',
+  similarity_threshold float default 0.5
 )
 returns table (
-  id                uuid,
+  id                text,
   name              text,
   canonical_url     text,
   short_description text,
   main_categories   text[],
-  tags              text[],
+  tags                text[],
   logo_url          text,
   similarity        float
 )
-language plpgsql
+language sql
+stable
 as $$
-begin
-  return query
   select
     r.id,
     r.name,
@@ -205,99 +158,16 @@ begin
     r.main_categories,
     r.tags,
     r.logo_url,
-    1 - (r.embedding <=> query_embedding) as similarity
+    (1 - (te.embedding <=> query_embedding))::float as similarity
   from resources r
-  where
-    r.embedding is not null
-    and (filter_status   is null or r.status = filter_status)
+  join tool_embeddings te on te.resource_id = r.id
+  where (filter_status is null or r.status = filter_status)
     and (filter_category is null or r.main_categories @> array[filter_category])
-    and 1 - (r.embedding <=> query_embedding) > similarity_threshold
-  order by r.embedding <=> query_embedding
-  limit match_count;
-end;
+    and (1 - (te.embedding <=> query_embedding)) > similarity_threshold
+  order by te.embedding <=> query_embedding
+  limit greatest(match_count, 1);
 $$;
 
-
--- ============================================================
--- ROW LEVEL SECURITY
--- ============================================================
-
-alter table resources        enable row level security;
-alter table resource_sources enable row level security;
-alter table ingestions       enable row level security;
-
--- ----------------------------------------------------------
--- resources
--- Lectura publica (anon + authenticated).
--- Escritura solo service_role (el backend usa la service_role key).
--- ----------------------------------------------------------
-create policy "resources_select_public"
-  on resources for select
-  to anon, authenticated
-  using (true);
-
-create policy "resources_insert_service"
-  on resources for insert
-  to service_role
-  with check (true);
-
-create policy "resources_update_service"
-  on resources for update
-  to service_role
-  using (true)
-  with check (true);
-
-create policy "resources_delete_service"
-  on resources for delete
-  to service_role
-  using (true);
-
--- ----------------------------------------------------------
--- resource_sources
--- Misma politica que resources.
--- ----------------------------------------------------------
-create policy "resource_sources_select_public"
-  on resource_sources for select
-  to anon, authenticated
-  using (true);
-
-create policy "resource_sources_insert_service"
-  on resource_sources for insert
-  to service_role
-  with check (true);
-
-create policy "resource_sources_update_service"
-  on resource_sources for update
-  to service_role
-  using (true)
-  with check (true);
-
-create policy "resource_sources_delete_service"
-  on resource_sources for delete
-  to service_role
-  using (true);
-
--- ----------------------------------------------------------
--- ingestions
--- Solo service_role. Auditoria interna, no expuesta al front.
--- ----------------------------------------------------------
-create policy "ingestions_select_service"
-  on ingestions for select
-  to service_role
-  using (true);
-
-create policy "ingestions_insert_service"
-  on ingestions for insert
-  to service_role
-  with check (true);
-
-create policy "ingestions_update_service"
-  on ingestions for update
-  to service_role
-  using (true)
-  with check (true);
-
-create policy "ingestions_delete_service"
-  on ingestions for delete
-  to service_role
-  using (true);
+-- TRIGGERS
+create trigger resources_updated_at before update on resources for each row execute function update_updated_at();
+create trigger tool_embeddings_updated_at before update on tool_embeddings for each row execute function update_updated_at();

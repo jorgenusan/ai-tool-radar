@@ -27,7 +27,7 @@ export interface Tool {
 
 export interface ToolSource {
   id: string;
-  tool_id: string;
+  resource_id: string;
   source_url: string;
   source_type: "manual" | "rss" | "x" | "newsletter" | "api";
   source_title?: string;
@@ -38,7 +38,7 @@ export interface ToolSource {
 export interface Ingestion {
   id: string;
   input_url: string;
-  tool_id?: string;
+  resource_id?: string;
   status: "success" | "failed" | "partial";
   error_code?: string;
   error_message?: string;
