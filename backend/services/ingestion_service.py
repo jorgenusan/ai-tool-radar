@@ -19,6 +19,7 @@ from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
 from providers.jina import JinaProvider
 from providers.og_fallback import OGFallbackProvider
+from domain.confidence import ConfidenceResult, compute_confidence
 from services.classification_service import classify_resource
 from services.embedding_service import upsert_resource_embedding
 from utils.normalizer import canonicalize_url
@@ -61,8 +62,10 @@ async def run_ingestion(
     effective_embeddings = embeddings_provider or EmbeddingsProvider(settings)
 
     content = ""
+    used_jina = False
     try:
         content = await effective_jina.fetch_markdown(canonical_url)
+        used_jina = True
     except Exception:
         try:
             content = await effective_og.fetch_metadata_text(canonical_url)
@@ -98,6 +101,18 @@ async def run_ingestion(
         provider=effective_classifier,
     )
     result = classification.result
+    confidence: ConfidenceResult = compute_confidence(
+        result=result,
+        content=content,
+        used_jina=used_jina,
+    )
+    logger.info(
+        "confidence_computed method={} final={} det={} verbalized={}",
+        confidence.method,
+        confidence.final_score,
+        confidence.signals.deterministic_score,
+        confidence.signals.verbalized_score,
+    )
 
     if result.is_duplicate and result.duplicate_of_name:
         existing_resource = await resource_crud.get_by_normalized_name(db, result.duplicate_of_name)
@@ -121,7 +136,7 @@ async def run_ingestion(
                 IngestionStatusUpdate(
                     status="success",
                     resource_id=existing_resource.id,
-                    confidence_score=result.confidence_score,
+                    confidence_score=confidence.final_score,
                     llm_model=classification.model_name,
                     prompt_version=classification.prompt_version,
                     embedding_status="skipped",
@@ -131,7 +146,7 @@ async def run_ingestion(
                 ingestion_id=str(success.id),
                 resource_id=str(existing_resource.id),
                 status=success.status,
-                confidence_score=result.confidence_score,
+                confidence_score=confidence.final_score,
             )
 
     resource_row = await resource_crud.upsert(
@@ -151,13 +166,12 @@ async def run_ingestion(
             business_model=result.business_model,
             stack_detected=result.stack_detected,
             tags=result.tags,
-            logo_url=result.logo_url,
             github_url=result.github_url,
-            confidence_score=result.confidence_score,
-            needs_review=result.confidence_score < settings.ingestion_confidence_threshold,
+            confidence_score=confidence.final_score,
+            needs_review=confidence.final_score < settings.ingestion_confidence_threshold,
             review_status=(
                 "pending_review"
-                if result.confidence_score < settings.ingestion_confidence_threshold
+                if confidence.final_score < settings.ingestion_confidence_threshold
                 else "auto_published"
             ),
             llm_model=classification.model_name,
@@ -193,7 +207,7 @@ async def run_ingestion(
         IngestionStatusUpdate(
             status=final_status,
             resource_id=resource_row.id,
-            confidence_score=result.confidence_score,
+            confidence_score=confidence.final_score,
             llm_model=classification.model_name,
             prompt_version=classification.prompt_version,
             embedding_model=embedding_result.embedding_model,
@@ -206,5 +220,5 @@ async def run_ingestion(
         ingestion_id=str(updated_ingestion.id),
         resource_id=str(resource_row.id),
         status=updated_ingestion.status,
-        confidence_score=result.confidence_score,
+        confidence_score=confidence.final_score,
     )

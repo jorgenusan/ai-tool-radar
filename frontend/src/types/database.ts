@@ -14,7 +14,6 @@ export interface Tool {
   business_model?: "open-source" | "freemium" | "paid" | "api-pricing";
   stack_detected: string[];
   tags: string[];
-  logo_url?: string;
   github_url?: string;
   status: "active" | "deprecated" | "acquired" | "shutdown";
   confidence_score: number;

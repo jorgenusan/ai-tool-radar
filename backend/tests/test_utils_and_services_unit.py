@@ -11,6 +11,8 @@ from models.resource import Resource
 from providers.chat_agent import ChatAgentProvider
 from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
+from domain.confidence import ConfidenceSignals, compute_confidence
+from models.classification import ClassificationResult
 from utils.normalizer import canonicalize_url
 from utils.text_builder import build_embedded_text
 from utils.text_hash import sha256_text
@@ -70,7 +72,7 @@ async def test_classifier_provider_parses_valid_llm_json(monkeypatch) -> None:
             '"main_categories":["automation"],"subcategories":[],"short_description":"Desc",'
             '"long_description":"Long desc","use_cases":["Automate workflows"],'
             '"technical_level":"dev","business_model":"freemium","stack_detected":["api"],'
-            '"tags":["automation"],"logo_url":null,"github_url":null,"confidence_score":0.88,'
+            '"tags":["automation"],"github_url":null,"verbalized_score":0.88,'
             '"is_duplicate":false,"duplicate_of_name":null}'
         )
 
@@ -182,3 +184,81 @@ async def test_embeddings_provider_invalid_model_format_raises() -> None:
                 embedding_model="invalid-model-name",
             )
         )
+
+
+# ---------------------------------------------------------------------------
+# domain/confidence
+# ---------------------------------------------------------------------------
+
+
+def _make_result(**overrides) -> ClassificationResult:
+    defaults = dict(
+        name="Test Tool",
+        normalized_name="test-tool",
+        resource_type="tool",
+        main_categories=["automation"],
+        subcategories=[],
+        short_description="Automates repetitive workflows efficiently.",
+        long_description="A detailed description.",
+        use_cases=["Automate workflows"],
+        technical_level="dev",
+        business_model="freemium",
+        stack_detected=[],
+        tags=[],
+        github_url="https://github.com/example/tool",
+        verbalized_score=None,
+        is_duplicate=False,
+        duplicate_of_name=None,
+    )
+    defaults.update(overrides)
+    return ClassificationResult(**defaults)
+
+
+def test_confidence_deterministic_only_when_no_verbalized() -> None:
+    """When verbalized_score is None, method is deterministic_only."""
+    result = _make_result(verbalized_score=None)
+    cr = compute_confidence(result=result, content="x" * 6000, used_jina=True)
+
+    assert cr.method == "deterministic_only"
+    assert cr.signals.verbalized_score is None
+    assert 0.0 <= cr.final_score <= 1.0
+
+
+def test_confidence_ensemble_when_verbalized_present() -> None:
+    """When verbalized_score is provided, method is ensemble."""
+    result = _make_result(verbalized_score=0.9)
+    cr = compute_confidence(result=result, content="x" * 6000, used_jina=True)
+
+    assert cr.method == "ensemble"
+    assert cr.signals.verbalized_score == 0.9
+
+
+def test_confidence_jina_scores_higher_than_og_fallback() -> None:
+    """Jina source should produce a higher score than OG fallback, all else equal."""
+    result = _make_result()
+    content = "x" * 3000
+
+    jina_cr = compute_confidence(result=result, content=content, used_jina=True)
+    og_cr = compute_confidence(result=result, content=content, used_jina=False)
+
+    assert jina_cr.final_score > og_cr.final_score
+
+
+def test_confidence_invalid_taxonomy_lowers_score() -> None:
+    """Invalid main categories should reduce the deterministic score."""
+    valid = _make_result(main_categories=["automation"])
+    invalid = _make_result(main_categories=["not-a-real-category"])
+    content = "x" * 3000
+
+    valid_cr = compute_confidence(result=valid, content=content, used_jina=True)
+    invalid_cr = compute_confidence(result=invalid, content=content, used_jina=True)
+
+    assert valid_cr.final_score > invalid_cr.final_score
+
+
+def test_confidence_final_score_clamped() -> None:
+    """Final score must always be within [0.0, 1.0]."""
+    result = _make_result(verbalized_score=1.0)
+    cr = compute_confidence(result=result, content="x" * 100000, used_jina=True)
+
+    assert 0.0 <= cr.final_score <= 1.0

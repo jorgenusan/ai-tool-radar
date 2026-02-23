@@ -15,7 +15,14 @@ Only use the following allowed values. Do not invent categories.
 2. **Naming:** `normalized_name` must be lowercase-kebab-case (e.g., "claude-3-opus").
 3. **Categories:** Assign 1-2 `main_categories`. Use the second one ONLY if the tool is genuinely dual-purpose.
 4. **Description:** `short_description` must be high-density (max 220 chars). No fluff.
-5. **Confidence:** If data is sparse or extraction is based only on OG metadata, lower the `confidence_score`.
+5. **Verbalized Confidence (`verbalized_score`):** Rate the quality of this extraction from 0.0 to 1.0.
+   Base your score strictly on observable evidence in the content, not intuition:
+   - **0.90–1.00:** All key fields extracted with certainty. Rich content, clear purpose, no ambiguity.
+   - **0.70–0.85:** Most fields present. Minor gaps (e.g. missing github_url or logo). Category is clear.
+   - **0.50–0.65:** Partial extraction. Some fields inferred or uncertain. Category or model ambiguous.
+   - **0.25–0.45:** Sparse data. Mostly OG tags or title only. High uncertainty in categorization.
+   - **0.00–0.20:** Insufficient content to classify reliably.
+   Do NOT default to 0.8. When uncertain, go lower.
 6. **Technical Specs:** Try to infer `technical_level` (no-code, dev, research) and `business_model` (open-source, freemium, paid, api-pricing) from the text.
 
 ### OUTPUT FORMAT

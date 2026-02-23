@@ -18,9 +18,8 @@ class ClassificationResult(BaseModel):
     business_model: str | None = None
     stack_detected: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
-    logo_url: str | None = None
     github_url: str | None = None
-    confidence_score: float = 0.5
+    verbalized_score: float | None = None
     is_duplicate: bool = False
     duplicate_of_name: str | None = None
 

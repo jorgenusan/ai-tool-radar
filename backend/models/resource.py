@@ -24,7 +24,6 @@ class Resource(BaseModel):
     business_model: str | None = None
     stack_detected: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
-    logo_url: str | None = None
     github_url: str | None = None
     status: str = "active"
     confidence_score: float | None = None
@@ -55,7 +54,6 @@ class ResourceCreate(BaseModel):
     business_model: str | None = None
     stack_detected: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
-    logo_url: str | None = None
     github_url: str | None = None
     confidence_score: float | None = None
     needs_review: bool = False

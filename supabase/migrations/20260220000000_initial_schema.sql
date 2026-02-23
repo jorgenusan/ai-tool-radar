@@ -38,7 +38,6 @@ create table if not exists resources (
                                  )),
   stack_detected    text[]       not null default '{}',
   tags              text[]       not null default '{}',
-  logo_url          text,
   github_url        text,
   status            text         not null default 'active' check (
                                    status in ('active','deprecated','acquired','shutdown')
@@ -151,7 +150,6 @@ returns table (
   short_description text,
   main_categories   text[],
   tags                text[],
-  logo_url          text,
   similarity        float
 )
 language sql
@@ -164,7 +162,6 @@ as $$
     r.short_description,
     r.main_categories,
     r.tags,
-    r.logo_url,
     (1 - (te.embedding <=> query_embedding))::float as similarity
   from resources r
   join resource_embeddings te on te.resource_id = r.id
