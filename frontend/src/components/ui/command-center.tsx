@@ -6,43 +6,108 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
 export function CommandCenter() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const [isIngesting, setIsIngesting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  
+  // Filters state
+  const [filters, setFilters] = useState({
+    resource_type: ["tool"],
+    main_categories: [] as string[],
+    conf_score: false,
+  });
 
-  const handleIngest = async () => {
-    if (!inputValue.startsWith("http")) return;
+  const isUrl = (str: string) => {
+    const pattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([\/\w .-]*)*\/?$/;
+    return pattern.test(str.trim());
+  };
 
-    setIsIngesting(true);
-    setStatusMessage("INITIALIZING_INGESTION_SEQUENCE...");
+  const handleCommand = async () => {
+    const input = inputValue.trim();
+    if (!input) return;
 
+    setIsLoading(true);
+    
+    if (isUrl(input)) {
+      await executeIngest(input);
+    } else {
+      await executeChat(input);
+    }
+    
+    setIsLoading(false);
+  };
+
+  const executeIngest = async (url: string) => {
+    setStatusMessage("BUSY> INITIALIZING_INGESTION_SEQUENCE...");
     try {
-      const response = await fetch(process.env.NEXT_PUBLIC_N8N_INGESTION_WEBHOOK_URL || "", {
+      const response = await fetch(`${API_BASE_URL}/v1/ingest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: inputValue }),
+        body: JSON.stringify({ url }),
       });
 
+      const data = await response.json();
       if (response.ok) {
-        setStatusMessage("INGESTION_SUCCESS // SIGNAL_SENT_TO_N8N");
+        setStatusMessage(`SUCCESS> RESOURCE_ID: ${data.resource_id.slice(0, 8)} // STATUS: ${data.status}`);
         setInputValue("");
       } else {
-        setStatusMessage("INGESTION_ERROR // HTTP_STATUS_" + response.status);
+        setStatusMessage(`ERROR> ${data.detail || "INGESTION_FAILED"}`);
       }
     } catch (error) {
-      setStatusMessage("INGESTION_ERROR // CONNECTION_FAILED");
+      setStatusMessage("ERROR> CONNECTION_FAILED_TO_BACKEND");
     } finally {
-      setIsIngesting(false);
-      setTimeout(() => setStatusMessage(null), 5000);
+      setTimeout(() => setStatusMessage(null), 8000);
+    }
+  };
+
+  const executeChat = async (query: string) => {
+    setStatusMessage("BUSY> ANALYZING_QUERY_IN_INDEX...");
+    try {
+      const response = await fetch(`${API_BASE_URL}/v1/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          query,
+          filters: {
+            main_category: filters.main_categories.length > 0 ? filters.main_categories[0] : undefined,
+          },
+          limit: 5
+        }),
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        setStatusMessage(`SUCCESS> ${data.results.length} MATCHES_FOUND. RESPONSE_READY.`);
+        // Note: Here we would typically update a central chat state or context 
+        // to display the data.answer and data.results in the UI.
+        console.log("Chat Response:", data);
+      } else {
+        setStatusMessage(`ERROR> ${data.detail || "CHAT_FAILED"}`);
+      }
+    } catch (error) {
+      setStatusMessage("ERROR> CONNECTION_FAILED_TO_BACKEND");
+    } finally {
+      setTimeout(() => setStatusMessage(null), 8000);
     }
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      handleIngest();
+    if (e.key === "Enter" && !isLoading) {
+      handleCommand();
     }
+  };
+
+  const toggleCategory = (cat: string) => {
+    setFilters(prev => ({
+      ...prev,
+      main_categories: prev.main_categories.includes(cat) 
+        ? prev.main_categories.filter(c => c !== cat) 
+        : [...prev.main_categories, cat]
+    }));
   };
 
   return (
@@ -50,18 +115,18 @@ export function CommandCenter() {
       {/* UNIVERSAL INPUT */}
       <div className={cn(
         "group relative w-full border border-border-main bg-surface-alt transition-colors",
-        isIngesting ? "border-accent shadow-[0_0_20px_rgba(255,93,34,0.1)]" : "focus-within:border-accent"
+        isLoading ? "border-accent shadow-[0_0_20px_rgba(255,93,34,0.1)]" : "focus-within:border-accent"
       )}>
         <div className="absolute left-4 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-accent">
-          {isIngesting ? "BUSY>" : "SYS.EXE>"}
+          {isLoading ? "BUSY>" : "SYS.EXE>"}
         </div>
         <input
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={onKeyDown}
-          disabled={isIngesting}
-          placeholder={isIngesting ? "SCANNING_SOURCE..." : "PASTE_URL, ASK_OR_FILTER..."}
+          disabled={isLoading}
+          placeholder={isLoading ? "COMMUNICATING_WITH_SERVER..." : "PASTE_URL, ASK_OR_FILTER..."}
           className="w-full bg-transparent px-20 py-4 font-mono text-base text-foreground outline-none placeholder:text-text-dim disabled:opacity-50"
         />
         <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2 font-mono text-[10px] text-text-dim">
@@ -70,10 +135,10 @@ export function CommandCenter() {
           <kbd className="border border-border-main px-1">K</kbd>
         </div>
         
-        {/* SCAN LINE ANIMATION (FOCUSED OR INGESTING) */}
+        {/* SCAN LINE ANIMATION (FOCUSED OR LOADING) */}
         <div className={cn(
           "pointer-events-none absolute top-0 left-0 h-[1px] w-full bg-accent/40 transition-transform duration-500",
-          (isIngesting || inputValue.length > 0) ? "animate-[scan_3s_linear_infinite] scale-x-100" : "scale-x-0 group-focus-within:scale-x-100"
+          (isLoading || inputValue.length > 0) ? "animate-[scan_3s_linear_infinite] scale-x-100" : "scale-x-0 group-focus-within:scale-x-100"
         )} />
       </div>
 
@@ -90,22 +155,28 @@ export function CommandCenter() {
         <Button 
           variant="outline" 
           size="xs" 
-          className="border-accent bg-accent-dim font-mono text-accent hover:bg-accent/20"
+          className={cn(
+            "font-mono transition-colors",
+            filters.main_categories.length === 0 ? "border-accent bg-accent-dim text-accent" : "text-text-dim"
+          )}
+          onClick={() => setFilters(prev => ({ ...prev, main_categories: [] }))}
         >
           ALL_ITEMS
         </Button>
-        <Button variant="outline" size="xs" className="font-mono text-text-dim">
-          [AGENTS]
-        </Button>
-        <Button variant="outline" size="xs" className="font-mono text-text-dim">
-          [MODELS]
-        </Button>
-        <Button variant="outline" size="xs" className="font-mono text-text-dim">
-          [AUTOMATION]
-        </Button>
-        <Button variant="outline" size="xs" className="font-mono text-text-dim">
-          [INFRA]
-        </Button>
+        {["agents", "models", "automation", "infra-deployment"].map((cat) => (
+          <Button 
+            key={cat}
+            variant="outline" 
+            size="xs" 
+            onClick={() => toggleCategory(cat)}
+            className={cn(
+              "font-mono transition-colors uppercase",
+              filters.main_categories.includes(cat) ? "border-accent bg-accent-dim text-accent" : "text-text-dim"
+            )}
+          >
+            [{cat.replace('-', '_')}]
+          </Button>
+        ))}
         <div className="h-4 w-[1px] shrink-0 bg-border-main" />
         <Button 
           variant="outline" 
@@ -128,15 +199,15 @@ export function CommandCenter() {
             <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">Resource_Type</span>
             <div className="flex flex-col gap-3 font-mono text-xs text-text-dim">
               <div className="flex items-center space-x-2">
-                <Checkbox id="tool" defaultChecked />
+                <Checkbox id="tool" checked={filters.resource_type.includes("tool")} onCheckedChange={() => {}} />
                 <label htmlFor="tool" className="cursor-pointer hover:text-foreground">TOOL</label>
               </div>
               <div className="flex items-center space-x-2">
-                <Checkbox id="model" />
+                <Checkbox id="model" checked={filters.resource_type.includes("model")} onCheckedChange={() => {}} />
                 <label htmlFor="model" className="cursor-pointer hover:text-foreground">MODEL</label>
               </div>
               <div className="flex items-center space-x-2">
-                <Checkbox id="api" />
+                <Checkbox id="api" checked={filters.resource_type.includes("api")} onCheckedChange={() => {}} />
                 <label htmlFor="api" className="cursor-pointer hover:text-foreground">API</label>
               </div>
             </div>
@@ -145,22 +216,16 @@ export function CommandCenter() {
           <div className="flex flex-col gap-4">
             <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">Main_Categories</span>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 font-mono text-[10px] text-text-dim">
-              <div className="flex items-center space-x-2">
-                <Checkbox id="agents" />
-                <label htmlFor="agents" className="cursor-pointer hover:text-foreground">AGENTS</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox id="automation" />
-                <label htmlFor="automation" className="cursor-pointer hover:text-foreground">AUTOMATION</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox id="textgen" />
-                <label htmlFor="textgen" className="cursor-pointer hover:text-foreground">TEXT_GEN</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox id="infra" />
-                <label htmlFor="infra" className="cursor-pointer hover:text-foreground">INFRA</label>
-              </div>
+              {["agents", "automation", "text-generation", "infra-deployment"].map(cat => (
+                <div key={cat} className="flex items-center space-x-2">
+                  <Checkbox 
+                    id={cat} 
+                    checked={filters.main_categories.includes(cat)}
+                    onCheckedChange={() => toggleCategory(cat)}
+                  />
+                  <label htmlFor={cat} className="cursor-pointer hover:text-foreground uppercase">{cat.replace('-', '_')}</label>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -172,7 +237,12 @@ export function CommandCenter() {
                 <label htmlFor="review" className="cursor-pointer hover:brightness-110">NEEDS_REVIEW</label>
               </div>
               <div className="flex items-center space-x-2 text-accent">
-                <Checkbox id="conf" className="border-accent/50" />
+                <Checkbox 
+                  id="conf" 
+                  className="border-accent/50"
+                  checked={filters.conf_score}
+                  onCheckedChange={(checked) => setFilters(prev => ({ ...prev, conf_score: !!checked }))}
+                />
                 <label htmlFor="conf" className="cursor-pointer hover:brightness-110">CONF_SCORE &gt; 0.9</label>
               </div>
               <div className="flex items-center space-x-2 text-foreground">
