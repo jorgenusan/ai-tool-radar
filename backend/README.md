@@ -76,16 +76,11 @@ Notes:
 
 ## Run the API (development)
 
-Run from the **project root** directory:
+Run from the `backend` directory:
 
 ```bash
-uv run --project backend uvicorn backend.main:app --reload
-```
-
-Alternatively, if you are inside the `backend` directory:
-
-```bash
-PYTHONPATH=.. uv run uvicorn backend.main:app --reload
+cd backend
+uv run uvicorn main:app --reload
 ```
 
 Health check:
@@ -96,27 +91,15 @@ curl http://127.0.0.1:8000/v1/health
 
 ## Quality checks
 
-Run from the **project root** directory:
+Run from the `backend` directory:
 
 ```bash
-# Lint
-uv run --project backend ruff check backend
-
-# Tests
-uv run --project backend pytest
-
-# Type checks
-uv run --project backend mypy backend
-```
-
-Alternatively, if you are inside the `backend` directory:
-
-```bash
+cd backend
 # Lint
 uv run ruff check .
 
 # Tests
-PYTHONPATH=.. uv run pytest
+uv run pytest
 
 # Type checks
 uv run mypy .
