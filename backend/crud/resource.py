@@ -71,9 +71,10 @@ class CRUDResource:
 
     async def upsert(self, db: AsyncClient, payload: ResourceCreate) -> Resource:
         """Upsert a resource using canonical URL as conflict target."""
+        data = payload.model_dump(mode="json", exclude_none=True)
         response = (
             await db.table(self.table_name)
-            .upsert(payload.model_dump(), on_conflict="canonical_url")
+            .upsert(data, on_conflict="canonical_url", default_to_null=False)
             .execute()
         )
         return Resource(**response.data[0])

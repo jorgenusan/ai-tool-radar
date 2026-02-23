@@ -12,9 +12,10 @@ class CRUDToolEmbedding:
 
     async def upsert(self, db: AsyncClient, payload: ToolEmbeddingUpsert) -> ToolEmbedding:
         """Upsert a tool embedding row by resource_id."""
+        data = payload.model_dump(mode="json", exclude_none=True)
         response = (
             await db.table(self.table_name)
-            .upsert(payload.model_dump(mode="json"), on_conflict="resource_id")
+            .upsert(data, on_conflict="resource_id", default_to_null=False)
             .execute()
         )
         return ToolEmbedding(**response.data[0])

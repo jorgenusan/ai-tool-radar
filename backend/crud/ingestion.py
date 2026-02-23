@@ -15,7 +15,10 @@ class CRUDIngestion:
 
     async def create(self, db: AsyncClient, payload: IngestionCreate) -> Ingestion:
         """Create an ingestion row."""
-        response = await db.table(self.table_name).insert(payload.model_dump(mode="json")).execute()
+        data = payload.model_dump(mode="json", exclude_none=True)
+        response = (
+            await db.table(self.table_name).insert(data, default_to_null=False).execute()
+        )
         return Ingestion(**response.data[0])
 
     async def update_status(

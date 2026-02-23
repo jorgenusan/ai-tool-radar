@@ -24,7 +24,10 @@ class CRUDResourceSource:
 
     async def create(self, db: AsyncClient, payload: ResourceSourceCreate) -> dict:
         """Create a resource source row."""
-        response = await db.table(self.table_name).insert(payload.model_dump(mode="json")).execute()
+        data = payload.model_dump(mode="json", exclude_none=True)
+        response = (
+            await db.table(self.table_name).insert(data, default_to_null=False).execute()
+        )
         return response.data[0]
 
     async def create_if_missing(
