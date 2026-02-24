@@ -12,14 +12,7 @@ from crud.resource_source import resource_source as resource_source_crud
 from models.classification import ClassificationProviderResult, ClassificationResult
 from models.ingestion import IngestionStatusUpdate, IngestResponse
 from models.resource import ResourceSourceCreate
-
-
-def _normalize_identifier(value: str | None) -> str | None:
-    """Normalize identifiers like DOI/arXiv IDs for stable dedup matching."""
-    if value is None:
-        return None
-    normalized = value.strip().lower()
-    return normalized or None
+from utils.normalizer import normalize_identifier
 
 
 async def _finalize_existing_duplicate(
@@ -100,8 +93,8 @@ async def check_paper_identifier_dedup(
     if result.resource_type != "paper":
         return None
 
-    doi = _normalize_identifier(result.doi)
-    arxiv_id = _normalize_identifier(result.arxiv_id)
+    doi = normalize_identifier(result.doi)
+    arxiv_id = normalize_identifier(result.arxiv_id)
     if not doi and not arxiv_id:
         return None
 

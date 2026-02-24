@@ -5,6 +5,14 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 TRACKING_QUERY_PARAMS = {"fbclid", "gclid", "ref"}
 
 
+def normalize_identifier(value: str | None) -> str | None:
+    """Normalize external identifiers (DOI, arXiv ID) for stable storage and dedup."""
+    if value is None:
+        return None
+    normalized = value.strip().lower()
+    return normalized or None
+
+
 def canonicalize_url(url: str) -> tuple[str, str]:
     """Normalize a URL and return canonical URL plus domain.
 

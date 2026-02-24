@@ -1,9 +1,21 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+ArticleKind = Literal[
+    "blog_post",
+    "tutorial",
+    "analysis",
+    "news_analysis",
+    "opinion",
+    "documentation_article",
+]
+
+ReadingTimeMinutes = Annotated[int, Field(gt=0)]
 
 
 class ResourceArticle(BaseModel):
@@ -13,8 +25,8 @@ class ResourceArticle(BaseModel):
     author_name: str | None = None
     published_at: datetime | None = None
     source_name: str | None = None
-    article_kind: str | None = None
-    reading_time_minutes: int | None = None
+    article_kind: ArticleKind | None = None
+    reading_time_minutes: ReadingTimeMinutes | None = None
     paywalled: bool | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
@@ -27,8 +39,8 @@ class ResourceArticleUpsert(BaseModel):
     author_name: str | None = None
     published_at: datetime | None = None
     source_name: str | None = None
-    article_kind: str | None = None
-    reading_time_minutes: int | None = None
+    article_kind: ArticleKind | None = None
+    reading_time_minutes: ReadingTimeMinutes | None = None
     paywalled: bool | None = None
 
 
@@ -38,6 +50,6 @@ class ResourceArticleUpdate(BaseModel):
     author_name: str | None = None
     published_at: datetime | None = None
     source_name: str | None = None
-    article_kind: str | None = None
-    reading_time_minutes: int | None = None
+    article_kind: ArticleKind | None = None
+    reading_time_minutes: ReadingTimeMinutes | None = None
     paywalled: bool | None = None

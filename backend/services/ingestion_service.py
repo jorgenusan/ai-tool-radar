@@ -7,6 +7,7 @@ from config import Settings
 from crud.ingestion import ingestion as ingestion_crud
 from crud.resource import resource as resource_crud
 from domain.confidence import compute_confidence
+from models.embedding import EmbeddingUpsertResult
 from models.ingestion import IngestionCreate, IngestRequest, IngestResponse
 from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
@@ -62,12 +63,16 @@ async def run_ingestion(
         return await finalize_failed(db, ingestion_row.id, error_code="scrape_failed", error_message=str(exc))
 
     existing_names = await resource_crud.get_normalized_names(db)
-    classification = await classify_resource(
-        url=canonical_url,
-        content=content,
-        existing_names=existing_names,
-        provider=effective_classifier,
-    )
+    try:
+        classification = await classify_resource(
+            url=canonical_url,
+            content=content,
+            existing_names=existing_names,
+            provider=effective_classifier,
+        )
+    except Exception as exc:
+        logger.warning("ingestion_classification_failed canonical_url={} error={}", canonical_url, str(exc))
+        return await finalize_failed(db, ingestion_row.id, error_code="classification_failed", error_message=str(exc))
     result = classification.result
     confidence = compute_confidence(result=result, content=content, used_jina=used_jina)
     logger.info(
@@ -100,21 +105,29 @@ async def run_ingestion(
         ):
             return response
 
-    resource_row = await upsert_resource_and_source(
-        db,
-        canonical_url=canonical_url,
-        domain=domain,
-        result=result,
-        confidence=confidence,
-        classification=classification,
-        settings=settings,
-    )
+    try:
+        resource_row = await upsert_resource_and_source(
+            db,
+            canonical_url=canonical_url,
+            domain=domain,
+            result=result,
+            confidence=confidence,
+            classification=classification,
+            settings=settings,
+        )
+    except Exception as exc:
+        logger.warning("ingestion_persist_failed canonical_url={} error={}", canonical_url, str(exc))
+        return await finalize_failed(db, ingestion_row.id, error_code="persist_failed", error_message=str(exc))
 
-    embedding_result = await upsert_resource_embedding(
-        db,
-        resource=resource_row,
-        embeddings_provider=effective_embeddings,
-    )
+    try:
+        embedding_result = await upsert_resource_embedding(
+            db,
+            resource=resource_row,
+            embeddings_provider=effective_embeddings,
+        )
+    except Exception as exc:
+        logger.warning("ingestion_embedding_failed canonical_url={} error={}", canonical_url, str(exc))
+        embedding_result = EmbeddingUpsertResult(ok=False, error_code="embedding_exception", error_message=str(exc))
 
     return await finalize_success(
         db,

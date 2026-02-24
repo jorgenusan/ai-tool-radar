@@ -14,14 +14,7 @@ from models.classification import ClassificationProviderResult, ClassificationRe
 from models.resource import Resource, ResourceCreate, ResourceSourceCreate
 from models.resource_article import ResourceArticleUpsert
 from models.resource_paper import ResourcePaperUpsert
-
-
-def _normalize_identifier(value: str | None) -> str | None:
-    """Normalize external identifiers like DOI/arXiv for stable storage and dedup."""
-    if value is None:
-        return None
-    normalized = value.strip().lower()
-    return normalized or None
+from utils.normalizer import normalize_identifier
 
 
 async def _upsert_type_specific_metadata(
@@ -40,8 +33,8 @@ async def _upsert_type_specific_metadata(
                 publication_date=result.publication_date,
                 venue=result.venue,
                 publisher=result.publisher,
-                doi=_normalize_identifier(result.doi),
-                arxiv_id=_normalize_identifier(result.arxiv_id),
+                doi=normalize_identifier(result.doi),
+                arxiv_id=normalize_identifier(result.arxiv_id),
                 pdf_url=result.pdf_url,
                 peer_reviewed=result.peer_reviewed,
             ),
@@ -72,8 +65,8 @@ def _build_type_specific_payload(result: ClassificationResult) -> dict | None:
             "publication_date": result.publication_date,
             "venue": result.venue,
             "publisher": result.publisher,
-            "doi": _normalize_identifier(result.doi),
-            "arxiv_id": _normalize_identifier(result.arxiv_id),
+            "doi": normalize_identifier(result.doi),
+            "arxiv_id": normalize_identifier(result.arxiv_id),
             "pdf_url": result.pdf_url,
             "peer_reviewed": result.peer_reviewed,
         }
