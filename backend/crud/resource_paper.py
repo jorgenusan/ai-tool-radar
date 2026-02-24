@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from uuid import UUID
+
+from supabase import AsyncClient
+
+from models.resource_paper import ResourcePaper, ResourcePaperUpsert
+
+
+class CRUDResourcePaper:
+    table_name = "resource_papers"
+
+    async def get_by_resource_id(self, db: AsyncClient, resource_id: UUID) -> ResourcePaper | None:
+        """Fetch paper metadata for a resource."""
+        response = (
+            await db.table(self.table_name)
+            .select("*")
+            .eq("resource_id", str(resource_id))
+            .maybe_single()
+            .execute()
+        )
+        return ResourcePaper(**response.data) if response.data else None
+
+    async def upsert_by_resource_id(
+        self,
+        db: AsyncClient,
+        payload: ResourcePaperUpsert,
+    ) -> ResourcePaper:
+        """Upsert paper metadata using resource_id as the conflict target."""
+        data = payload.model_dump(mode="json", exclude_none=True)
+        response = (
+            await db.table(self.table_name)
+            .upsert(data, on_conflict="resource_id", default_to_null=False)
+            .execute()
+        )
+        return ResourcePaper(**response.data[0])
+
+
+resource_paper = CRUDResourcePaper()
