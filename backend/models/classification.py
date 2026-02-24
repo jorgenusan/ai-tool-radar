@@ -4,13 +4,16 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
+from models.resource import ResourceType
+from models.resource_article import ArticleKind
+
 
 class ClassificationResult(BaseModel):
     """Structured classification result for an ingested resource."""
 
     name: str
     normalized_name: str
-    resource_type: str = "tool"
+    resource_type: ResourceType = "tool"
     main_categories: list[str] = Field(default_factory=list)
     subcategories: list[str] = Field(default_factory=list)
     short_description: str
@@ -34,7 +37,7 @@ class ClassificationResult(BaseModel):
     author_name: str | None = None
     published_at: datetime | None = None
     source_name: str | None = None
-    article_kind: str | None = None
+    article_kind: ArticleKind | None = None
     reading_time_minutes: int | None = None
     paywalled: bool | None = None
     verbalized_score: float | None = None

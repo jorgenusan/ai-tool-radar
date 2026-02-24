@@ -1,10 +1,22 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
+ResourceType = Literal[
+    "tool",
+    "model",
+    "api",
+    "framework",
+    "dataset",
+    "paper",
+    "article",
+    "newsletter",
+    "repo",
+]
 
 
 class Resource(BaseModel):
@@ -15,7 +27,7 @@ class Resource(BaseModel):
     normalized_name: str
     canonical_url: str
     domain: str
-    resource_type: str
+    resource_type: ResourceType
     main_categories: list[str] = Field(default_factory=list)
     subcategories: list[str] = Field(default_factory=list)
     short_description: str
@@ -46,7 +58,7 @@ class ResourceCreate(BaseModel):
     normalized_name: str
     canonical_url: str
     domain: str
-    resource_type: str
+    resource_type: ResourceType
     main_categories: list[str]
     subcategories: list[str] = Field(default_factory=list)
     short_description: str
