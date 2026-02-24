@@ -60,6 +60,60 @@ def test_build_embedded_text_includes_core_fields() -> None:
     assert "Automates workflows." in embedded_text
 
 
+def test_build_embedded_text_includes_paper_specific_fields() -> None:
+    """Verify embedded text builder includes paper metadata when present."""
+    resource = Resource(
+        id=UUID("00000000-0000-0000-0000-000000000002"),
+        name="Attention Is All You Need",
+        normalized_name="attention-is-all-you-need",
+        canonical_url="https://arxiv.org/abs/1706.03762",
+        domain="arxiv.org",
+        resource_type="paper",
+        main_categories=["research"],
+        short_description="Transformer architecture paper.",
+        use_cases=["Reference for transformer-based systems"],
+        type_specific={
+            "abstract": "We propose a new simple network architecture, the Transformer.",
+            "venue": "NeurIPS",
+            "doi": "10.5555/example",
+            "arxiv_id": "1706.03762",
+        },
+    )
+
+    embedded_text = build_embedded_text(resource)
+
+    assert "Transformer architecture paper." in embedded_text
+    assert "NeurIPS" in embedded_text
+    assert "1706.03762" in embedded_text
+
+
+def test_build_embedded_text_includes_article_specific_fields() -> None:
+    """Verify embedded text builder includes article metadata when present."""
+    resource = Resource(
+        id=UUID("00000000-0000-0000-0000-000000000003"),
+        name="RAG in Production",
+        normalized_name="rag-in-production",
+        canonical_url="https://medium.com/example/rag-in-production",
+        domain="medium.com",
+        resource_type="article",
+        main_categories=["embeddings-vector-search"],
+        short_description="Practical guide to RAG systems.",
+        use_cases=["Learn RAG implementation tradeoffs"],
+        type_specific={
+            "author_name": "Jane Doe",
+            "source_name": "Medium",
+            "article_kind": "tutorial",
+            "reading_time_minutes": 12,
+        },
+    )
+
+    embedded_text = build_embedded_text(resource)
+
+    assert "RAG in Production" in embedded_text
+    assert "Jane Doe" in embedded_text
+    assert "tutorial" in embedded_text
+
+
 @pytest.mark.asyncio
 async def test_classifier_provider_parses_valid_llm_output(monkeypatch) -> None:
     """Verify classifier provider returns structured result via instructor."""

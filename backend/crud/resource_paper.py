@@ -8,6 +8,8 @@ from models.resource_paper import ResourcePaper, ResourcePaperUpsert
 
 
 class CRUDResourcePaper:
+    """CRUD operations for paper-specific resource metadata."""
+
     table_name = "resource_papers"
 
     async def get_by_resource_id(self, db: AsyncClient, resource_id: UUID) -> ResourcePaper | None:
@@ -34,6 +36,28 @@ class CRUDResourcePaper:
             .execute()
         )
         return ResourcePaper(**response.data[0])
+
+    async def get_by_doi(self, db: AsyncClient, doi: str) -> ResourcePaper | None:
+        """Fetch paper metadata by DOI."""
+        response = (
+            await db.table(self.table_name)
+            .select("*")
+            .eq("doi", doi)
+            .maybe_single()
+            .execute()
+        )
+        return ResourcePaper(**response.data) if response.data else None
+
+    async def get_by_arxiv_id(self, db: AsyncClient, arxiv_id: str) -> ResourcePaper | None:
+        """Fetch paper metadata by arXiv identifier."""
+        response = (
+            await db.table(self.table_name)
+            .select("*")
+            .eq("arxiv_id", arxiv_id)
+            .maybe_single()
+            .execute()
+        )
+        return ResourcePaper(**response.data) if response.data else None
 
 
 resource_paper = CRUDResourcePaper()

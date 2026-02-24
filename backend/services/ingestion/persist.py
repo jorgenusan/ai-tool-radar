@@ -16,6 +16,14 @@ from models.resource_article import ResourceArticleUpsert
 from models.resource_paper import ResourcePaperUpsert
 
 
+def _normalize_identifier(value: str | None) -> str | None:
+    """Normalize external identifiers like DOI/arXiv for stable storage and dedup."""
+    if value is None:
+        return None
+    normalized = value.strip().lower()
+    return normalized or None
+
+
 async def _upsert_type_specific_metadata(
     db: AsyncClient,
     *,
@@ -32,8 +40,8 @@ async def _upsert_type_specific_metadata(
                 publication_date=result.publication_date,
                 venue=result.venue,
                 publisher=result.publisher,
-                doi=result.doi,
-                arxiv_id=result.arxiv_id,
+                doi=_normalize_identifier(result.doi),
+                arxiv_id=_normalize_identifier(result.arxiv_id),
                 pdf_url=result.pdf_url,
                 peer_reviewed=result.peer_reviewed,
             ),
@@ -54,6 +62,37 @@ async def _upsert_type_specific_metadata(
             ),
         )
         return
+
+
+def _build_type_specific_payload(result: ClassificationResult) -> dict | None:
+    """Build the type-specific metadata payload mirrored into Resource.type_specific."""
+    if result.resource_type == "paper":
+        payload = {
+            "abstract": result.abstract,
+            "publication_date": result.publication_date,
+            "venue": result.venue,
+            "publisher": result.publisher,
+            "doi": _normalize_identifier(result.doi),
+            "arxiv_id": _normalize_identifier(result.arxiv_id),
+            "pdf_url": result.pdf_url,
+            "peer_reviewed": result.peer_reviewed,
+        }
+        payload = {key: value for key, value in payload.items() if value is not None}
+        return payload or None
+
+    if result.resource_type == "article":
+        payload = {
+            "author_name": result.author_name,
+            "published_at": result.published_at,
+            "source_name": result.source_name,
+            "article_kind": result.article_kind,
+            "reading_time_minutes": result.reading_time_minutes,
+            "paywalled": result.paywalled,
+        }
+        payload = {key: value for key, value in payload.items() if value is not None}
+        return payload or None
+
+    return None
 
 
 async def upsert_resource_and_source(
@@ -106,4 +145,7 @@ async def upsert_resource_and_source(
             is_primary=True,
         ),
     )
-    return resource_row
+    type_specific = _build_type_specific_payload(result)
+    if type_specific is None:
+        return resource_row
+    return resource_row.model_copy(update={"type_specific": type_specific})

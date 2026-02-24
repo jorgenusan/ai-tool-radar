@@ -14,7 +14,11 @@ from providers.jina import JinaProvider
 from providers.og_fallback import OGFallbackProvider
 from services.classification_service import classify_resource
 from services.embedding_service import upsert_resource_embedding
-from services.ingestion.dedup import check_canonical_dedup, check_name_dedup
+from services.ingestion.dedup import (
+    check_canonical_dedup,
+    check_name_dedup,
+    check_paper_identifier_dedup,
+)
 from services.ingestion.fetch import fetch_content
 from services.ingestion.finalize import finalize_failed, finalize_success
 from services.ingestion.persist import upsert_resource_and_source
@@ -73,6 +77,16 @@ async def run_ingestion(
         confidence.signals.deterministic_score,
         confidence.signals.verbalized_score,
     )
+
+    if response := await check_paper_identifier_dedup(
+        db,
+        canonical_url=canonical_url,
+        ingestion_id=ingestion_row.id,
+        result=result,
+        confidence_score=confidence.final_score,
+        classification=classification,
+    ):
+        return response
 
     if result.is_duplicate and result.duplicate_of_name:
         if response := await check_name_dedup(
