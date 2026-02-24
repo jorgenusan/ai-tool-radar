@@ -31,6 +31,7 @@ export function SystemInspector({ tool, onClose, onUpdate }: SystemInspectorProp
         name: tool.name,
         short_description: tool.short_description,
         long_description: tool.long_description || "",
+        resource_type: tool.resource_type,
         main_categories: tool.main_categories?.join(", ") || "",
         technical_level: tool.technical_level || "",
         business_model: tool.business_model || "",
@@ -121,13 +122,21 @@ export function SystemInspector({ tool, onClose, onUpdate }: SystemInspectorProp
 
               <section className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-2 block font-mono text-[10px] text-accent uppercase">Main_Categories</label>
-                  <input 
+                  <label className="mb-2 block font-mono text-[10px] text-accent uppercase">Resource_Type</label>
+                  <select 
                     className="w-full border border-border-main bg-surface-alt p-3 font-mono text-xs text-white outline-none focus:border-accent"
-                    value={formData.main_categories}
-                    onChange={(e) => setFormData({ ...formData, main_categories: e.target.value })}
-                    placeholder="cat1, cat2..."
-                  />
+                    value={formData.resource_type}
+                    onChange={(e) => setFormData({ ...formData, resource_type: e.target.value })}
+                  >
+                    <option value="tool">TOOL</option>
+                    <option value="model">MODEL</option>
+                    <option value="api">API</option>
+                    <option value="framework">FRAMEWORK</option>
+                    <option value="paper">PAPER</option>
+                    <option value="article">ARTICLE</option>
+                    <option value="docs">DOCS</option>
+                    <option value="repo">REPO</option>
+                  </select>
                 </div>
                 <div>
                   <label className="mb-2 block font-mono text-[10px] text-accent uppercase">Technical_Level</label>
@@ -137,6 +146,16 @@ export function SystemInspector({ tool, onClose, onUpdate }: SystemInspectorProp
                     onChange={(e) => setFormData({ ...formData, technical_level: e.target.value })}
                   />
                 </div>
+              </section>
+
+              <section>
+                <label className="mb-2 block font-mono text-[10px] text-accent uppercase">Main_Categories</label>
+                <input 
+                  className="w-full border border-border-main bg-surface-alt p-3 font-mono text-xs text-white outline-none focus:border-accent"
+                  value={formData.main_categories}
+                  onChange={(e) => setFormData({ ...formData, main_categories: e.target.value })}
+                  placeholder="cat1, cat2..."
+                />
               </section>
 
               <section className="flex items-center gap-4 border border-yellow-500/20 bg-yellow-500/5 p-4">
@@ -203,6 +222,14 @@ export function SystemInspector({ tool, onClose, onUpdate }: SystemInspectorProp
                       {tool.resource_type || "GENERAL_TOOL"}
                     </span>
                   </div>
+                  {tool.resource_type === 'paper' && tool.type_specific?.citations && (
+                    <div className="flex flex-col gap-1">
+                      <span className="font-mono text-[9px] text-text-dim uppercase">Citations</span>
+                      <span className="font-mono text-sm text-foreground uppercase">
+                        {tool.type_specific.citations}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex flex-col gap-1">
                     <span className="font-mono text-[9px] text-text-dim uppercase">Categories</span>
                     <span className="font-mono text-sm text-foreground uppercase">

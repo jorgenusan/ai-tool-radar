@@ -16,12 +16,48 @@ interface CommandCenterProps {
     needs_review: boolean;
   };
   onFilterChange: (filters: any) => void;
-  availableCategories: string[];
   onResourceAdded: () => void;
   onSearchResults?: (results: any[] | null) => void;
 }
 
-export function CommandCenter({ filters, onFilterChange, availableCategories, onResourceAdded, onSearchResults }: CommandCenterProps) {
+const RESOURCE_GROUPS = [
+  { 
+    id: "tools", 
+    label: "TOOLS", 
+    types: ["tool", "model", "api"],
+    active: "border-[#ff5d22] bg-[#ff5d22]/10 text-[#ff5d22]", 
+    hover: "hover:border-[#ff5d22]/60 hover:text-[#ff5d22] hover:bg-[#ff5d22]/5" 
+  },
+  { 
+    id: "research", 
+    label: "RESEARCH", 
+    types: ["paper", "dataset"],
+    active: "border-[#00d4ff] bg-[#00d4ff]/10 text-[#00d4ff]", 
+    hover: "hover:border-[#00d4ff]/60 hover:text-[#00d4ff] hover:bg-[#00d4ff]/5" 
+  },
+  { 
+    id: "knowledge", 
+    label: "KNOWLEDGE", 
+    types: ["article", "newsletter"],
+    active: "border-[#a78bfa] bg-[#a78bfa]/10 text-[#a78bfa]", 
+    hover: "hover:border-[#a78bfa]/60 hover:text-[#a78bfa] hover:bg-[#a78bfa]/5" 
+  },
+  { 
+    id: "build", 
+    label: "BUILD", 
+    types: ["framework", "repo", "docs"],
+    active: "border-[#4ade80] bg-[#4ade80]/10 text-[#4ade80]", 
+    hover: "hover:border-[#4ade80]/60 hover:text-[#4ade80] hover:bg-[#4ade80]/5" 
+  },
+];
+
+const ALL_CATEGORIES = [
+  "agents", "automation", "text-generation", "image-generation", 
+  "video-generation", "audio-voice", "developer-tools", "model-hosting-serving",
+  "fine-tuning", "embeddings-vector-search", "evaluation-observability", "research"
+];
+
+export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSearchResults }: CommandCenterProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -84,6 +120,7 @@ export function CommandCenter({ filters, onFilterChange, availableCategories, on
           query,
           filters: {
             main_categories: filters.main_categories.length > 0 ? filters.main_categories : undefined,
+            resource_type: filters.resource_type.length > 0 ? filters.resource_type : undefined,
           },
           limit: 10
         }),
@@ -120,13 +157,33 @@ export function CommandCenter({ filters, onFilterChange, availableCategories, on
     });
   };
 
+  const toggleResourceGroup = (types: string[]) => {
+    // Check if the group is already fully selected
+    const isGroupSelected = types.every(t => filters.resource_type.includes(t));
+    
+    if (isGroupSelected) {
+      // Remove all types in the group
+      onFilterChange({
+        ...filters,
+        resource_type: filters.resource_type.filter(t => !types.includes(t))
+      });
+    } else {
+      // Add all types in the group (avoiding duplicates)
+      const newTypes = [...new Set([...filters.resource_type, ...types])];
+      onFilterChange({
+        ...filters,
+        resource_type: newTypes
+      });
+    }
+  };
+
   const toggleResourceType = (type: string) => {
     onFilterChange({
       ...filters,
       resource_type: filters.resource_type.includes(type)
         ? filters.resource_type.filter(t => t !== type)
         : [...filters.resource_type, type]
-    });
+      });
   };
 
   return (
@@ -175,89 +232,85 @@ export function CommandCenter({ filters, onFilterChange, availableCategories, on
       )}
 
       {/* PARAMETER RAIL */}
-      <div className="flex w-full items-center gap-3">
-        <span className="shrink-0 font-mono text-[10px] text-text-dim">QUICK_FILTERS &gt;</span>
-        <Button 
-          variant="outline" 
-          size="xs" 
+      <div className="flex w-full items-center gap-2">
+        <span className="shrink-0 font-mono text-[10px] text-text-dim mr-1">SCAN_MODE &gt;</span>
+        
+        {/* ALL_RESOURCES BUTTON */}
+        <button 
+          onClick={() => onFilterChange({ ...filters, resource_type: [] })}
           className={cn(
-            "font-mono transition-colors",
-            filters.main_categories.length === 0 
-              ? "border-accent bg-accent-dim text-accent hover:text-white" 
-              : "text-text-dim hover:text-white"
+            "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase",
+            filters.resource_type.length === 0 
+              ? "border-accent bg-accent-dim text-accent" 
+              : "border-transparent text-text-dim hover:text-white hover:border-white/20 hover:bg-white/5"
           )}
-          onClick={() => onFilterChange({ ...filters, main_categories: [] })}
         >
-          ALL_ITEMS
-        </Button>
-        {availableCategories.map((cat) => (
-          <Button 
-            key={cat}
-            variant="outline" 
-            size="xs" 
-            onClick={() => toggleCategory(cat)}
+          [ ALL_RESOURCES ]
+        </button>
+
+        {/* DYNAMIC RESOURCE GROUP BUTTONS */}
+        {RESOURCE_GROUPS.map((group) => (
+          <button 
+            key={group.id}
+            onClick={() => toggleResourceGroup(group.types)}
             className={cn(
-              "font-mono transition-colors uppercase",
-              filters.main_categories.includes(cat) 
-                ? "border-accent bg-accent-dim text-accent hover:text-white" 
-                : "text-text-dim hover:text-white"
+              "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase",
+              group.types.every(t => filters.resource_type.includes(t))
+                ? group.active
+                : `border-transparent text-text-dim ${group.hover}`
             )}
           >
-            [{cat.replace('-', '_')}]
-          </Button>
+            [ {group.label} ]
+          </button>
         ))}
+
         <div className="h-4 w-[1px] shrink-0 bg-border-main mx-1" />
-        <Button 
-          variant="outline" 
-          size="xs"
+
+        {/* PARAMETERS_EXTENDED BUTTON */}
+        <button 
           onClick={() => setIsExpanded(!isExpanded)}
           className={cn(
-            "font-mono transition-colors",
-            isExpanded ? 'border-accent text-accent' : 'text-text-dim'
+            "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase flex items-center gap-2",
+            isExpanded 
+              ? "border-accent bg-accent-dim text-accent" 
+              : "border-transparent text-text-dim hover:text-white hover:border-white/20 hover:bg-white/5"
           )}
         >
-          [ALL_PARAMETERS]
-          <ChevronDown className={cn("h-3 w-3 transition-transform", isExpanded && "rotate-180")} />
-        </Button>
+          [ PARAMETERS_EXTENDED ]
+          <ChevronDown className={cn("h-3 w-3 transition-transform duration-300", isExpanded && "rotate-180")} />
+        </button>
       </div>
 
       {/* CALIBRATION PANEL (EXPANDABLE) */}
       {isExpanded && (
         <div className="grid w-full grid-cols-1 gap-12 border border-border-main bg-surface p-8 sm:grid-cols-[160px_1fr_180px] animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex flex-col gap-4">
-            <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">Resource_Type</span>
-            <div className="flex flex-col gap-3 font-mono text-xs text-text-dim">
-              <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="tool" 
-                  checked={filters.resource_type.includes("tool")} 
-                  onCheckedChange={() => toggleResourceType("tool")} 
-                />
-                <label htmlFor="tool" className="cursor-pointer hover:text-foreground">TOOL</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="model" 
-                  checked={filters.resource_type.includes("model")} 
-                  onCheckedChange={() => toggleResourceType("model")} 
-                />
-                <label htmlFor="model" className="cursor-pointer hover:text-foreground">MODEL</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="api" 
-                  checked={filters.resource_type.includes("api")} 
-                  onCheckedChange={() => toggleResourceType("api")} 
-                />
-                <label htmlFor="api" className="cursor-pointer hover:text-foreground">API</label>
-              </div>
+            <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">Sub_Resource_Type</span>
+            <div className="flex flex-col gap-3 font-mono text-[10px] text-text-dim">
+              {[
+                {id: "model", label: "AI_MODEL"},
+                {id: "api", label: "INTERFACE_API"},
+                {id: "framework", label: "FRAMEWORK"},
+                {id: "dataset", label: "DATASET"},
+                {id: "repo", label: "REPOSITORY"},
+                {id: "article", label: "ARTICLE"},
+              ].map(type => (
+                <div key={type.id} className="flex items-center space-x-2">
+                  <Checkbox 
+                    id={type.id} 
+                    checked={filters.resource_type.includes(type.id)} 
+                    onCheckedChange={() => toggleResourceType(type.id)} 
+                  />
+                  <label htmlFor={type.id} className="cursor-pointer hover:text-foreground uppercase">{type.label}</label>
+                </div>
+              ))}
             </div>
           </div>
           
           <div className="flex flex-col gap-4">
             <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">Main_Categories</span>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 font-mono text-[10px] text-text-dim">
-              {["agents", "automation", "text-generation", "infra-deployment"].map(cat => (
+              {ALL_CATEGORIES.map(cat => (
                 <div key={cat} className="flex items-center space-x-2">
                   <Checkbox 
                     id={cat} 
@@ -272,7 +325,7 @@ export function CommandCenter({ filters, onFilterChange, availableCategories, on
 
           <div className="flex flex-col gap-4">
             <span className="font-mono text-[10px] text-accent uppercase tracking-tighter">System_Flags</span>
-            <div className="flex flex-col gap-3 font-mono text-xs">
+            <div className="flex flex-col gap-3 font-mono text-[10px]">
               <div className="flex items-center space-x-2 text-yellow-500">
                 <Checkbox 
                   id="review" 
@@ -290,10 +343,6 @@ export function CommandCenter({ filters, onFilterChange, availableCategories, on
                   onCheckedChange={(checked) => onFilterChange({ ...filters, conf_score: !!checked })}
                 />
                 <label htmlFor="conf" className="cursor-pointer hover:brightness-110">CONF_SCORE &gt; 0.9</label>
-              </div>
-              <div className="flex items-center space-x-2 text-foreground">
-                <Checkbox id="os" className="border-foreground/50 data-[state=checked]:bg-foreground data-[state=checked]:text-black" />
-                <label htmlFor="os" className="cursor-pointer hover:text-white">OPEN_SOURCE</label>
               </div>
             </div>
           </div>

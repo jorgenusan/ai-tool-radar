@@ -11,7 +11,6 @@ export default function Home() {
   const [totalCount, setTotalCount] = useState(0);
   const [offset, setOffset] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [topCategories, setTopCategories] = useState<string[]>([]);
   const [searchResults, setSearchResults] = useState<any[] | null>(null);
   const [filters, setFilters] = useState({
     resource_type: [] as string[],
@@ -37,21 +36,6 @@ export default function Home() {
         detail: { date: latestUpdate.toISOString() }
       }));
     }
-
-    // Calcular Top 4 categorías dinámicamente
-    const counts: Record<string, number> = {};
-    data.forEach(tool => {
-      tool.main_categories?.forEach(cat => {
-        counts[cat] = (counts[cat] || 0) + 1;
-      });
-    });
-
-    const sortedCats = Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
-      .map(([cat]) => cat);
-
-    setTopCategories(sortedCats);
   };
 
   const handleLoadMore = async () => {
@@ -91,7 +75,6 @@ export default function Home() {
       <CommandCenter
         filters={filters}
         onFilterChange={setFilters}
-        availableCategories={topCategories}
         onResourceAdded={loadTools}
         onSearchResults={handleSearchResults}
       />

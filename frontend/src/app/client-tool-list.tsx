@@ -66,12 +66,14 @@ export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps
               id={tool.id}
               name={tool.name}
               short_description={tool.short_description}
+              resource_type={tool.resource_type}
               main_categories={tool.main_categories}
               technical_level={tool.technical_level}
               business_model={tool.business_model}
               stack_detected={tool.stack_detected}
               tags={tool.tags}
               use_cases={tool.use_cases}
+              type_specific={tool.type_specific}
               onClick={() => setSelectedTool(tool)}
             />
           ))

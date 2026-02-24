@@ -4,7 +4,7 @@ export interface Tool {
   normalized_name: string;
   canonical_url: string;
   domain: string;
-  resource_type: "tool" | "model" | "api" | "framework" | "dataset" | "paper" | "newsletter" | "repo";
+  resource_type: "tool" | "model" | "api" | "framework" | "dataset" | "paper" | "article" | "newsletter" | "repo";
   main_categories: string[];
   subcategories: string[];
   short_description: string;
@@ -20,6 +20,7 @@ export interface Tool {
   needs_review: boolean;
   review_status: "auto_published" | "pending_review" | "approved" | "rejected";
   taxonomy_version: string;
+  type_specific?: Record<string, any>;
   created_at: string;
   updated_at: string;
 }
