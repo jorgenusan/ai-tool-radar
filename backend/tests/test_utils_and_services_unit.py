@@ -20,7 +20,7 @@ from models.resource import Resource
 from providers.chat_agent import ChatAgentProvider
 from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
-from utils.normalizer import canonicalize_url
+from utils.normalizer import canonicalize_url, normalize_identifier
 from utils.text_builder import build_embedded_text
 from utils.text_hash import sha256_text
 
@@ -119,11 +119,11 @@ def test_build_embedded_text_includes_article_specific_fields() -> None:
     assert "tutorial" in embedded_text
 
 
-def test_persist_normalize_identifier_trims_and_lowercases() -> None:
+def test_normalize_identifier_trims_and_lowercases() -> None:
     """Identifier normalization should trim whitespace and lowercase."""
-    assert ingestion_persist_module._normalize_identifier(" 10.1000/ABC ") == "10.1000/abc"
-    assert ingestion_persist_module._normalize_identifier(" ") is None
-    assert ingestion_persist_module._normalize_identifier(None) is None
+    assert normalize_identifier(" 10.1000/ABC ") == "10.1000/abc"
+    assert normalize_identifier(" ") is None
+    assert normalize_identifier(None) is None
 
 
 def test_build_type_specific_payload_for_paper_normalizes_identifiers() -> None:
