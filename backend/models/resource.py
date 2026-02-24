@@ -22,6 +22,50 @@ TechnicalLevel = Literal["no-code", "dev", "research"]
 
 BusinessModel = Literal["open-source", "freemium", "paid", "api-pricing"]
 
+MAIN_CATEGORIES: list[str] = [
+    "text-generation",
+    "image-generation",
+    "video-generation",
+    "audio-voice",
+    "agents",
+    "automation",
+    "developer-tools",
+    "model-hosting-serving",
+    "fine-tuning",
+    "embeddings-vector-search",
+    "evaluation-observability",
+    "data-datasets",
+    "infra-deployment",
+    "prompt-engineering",
+    "research",
+]
+
+SUBCATEGORIES: list[str] = [
+    "chat-assistant",
+    "content-marketing",
+    "social-media",
+    "design-creative",
+    "avatar-generation",
+    "speech-to-text",
+    "text-to-speech",
+    "voice-cloning",
+    "workflow-builder",
+    "multi-step-reasoning",
+    "coding-assistant",
+    "api-gateway",
+    "model-router",
+    "lora-finetuning",
+    "rag-pipelines",
+    "reranking",
+    "prompt-testing",
+    "llm-evals",
+    "monitoring-alerting",
+    "dataset-labeling",
+    "synthetic-data",
+    "gpu-orchestration",
+    "ci-cd-ml",
+]
+
 
 class Resource(BaseModel):
     """Internal resource model."""

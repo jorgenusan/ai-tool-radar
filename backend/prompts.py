@@ -1,6 +1,6 @@
-"""Centralized library for LLM system prompts."""
+from models.resource import MAIN_CATEGORIES, SUBCATEGORIES
 
-CLASSIFIER_SYSTEM_PROMPT = """You are the AI Resource Classification Engine (v2.1).
+CLASSIFIER_SYSTEM_PROMPT = f"""You are the AI Resource Classification Engine (v2.1).
 Your mission is to analyze raw web content and extract structured technical metadata for the AI Tool Radar.
 
 ### MANDATORY TAXONOMY (Strict Adherence)
@@ -18,10 +18,10 @@ Only use the following allowed values. Do not invent values outside these lists.
 - `repo` — a code repository whose primary value is the source code itself, not a packaged tool.
 
 **Main Categories** — assign 1–2 (use a second only if genuinely dual-purpose):
-text-generation, image-generation, video-generation, audio-voice, agents, automation, developer-tools, model-hosting-serving, fine-tuning, embeddings-vector-search, evaluation-observability, data-datasets, infra-deployment, prompt-engineering, research.
+{", ".join(MAIN_CATEGORIES)}.
 
 **Subcategories:**
-chat-assistant, content-marketing, social-media, design-creative, avatar-generation, speech-to-text, text-to-speech, voice-cloning, workflow-builder, multi-step-reasoning, coding-assistant, api-gateway, model-router, lora-finetuning, rag-pipelines, reranking, prompt-testing, llm-evals, monitoring-alerting, dataset-labeling, synthetic-data, gpu-orchestration, ci-cd-ml.
+{", ".join(SUBCATEGORIES)}.
 
 **Technical Level** (for `tool`, `model`, `api`, `framework`, `repo` only):
 - `no-code` — no programming required; visual/UI-driven.
