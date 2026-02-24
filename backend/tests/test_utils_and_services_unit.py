@@ -6,11 +6,16 @@ from uuid import UUID
 import pytest
 
 import providers.classifier_agent as classifier_module
+import services.ingestion.dedup as ingestion_dedup_module
+import services.ingestion.persist as ingestion_persist_module
+import services.resource_service as resource_service_module
 from config import Settings
 from domain.confidence import compute_confidence
 from exceptions import ProviderError
 from models.chat import HybridSearchItem
-from models.classification import ClassificationResult
+from models.classification import ClassificationProviderResult, ClassificationResult
+from models.resource_paper import ResourcePaper
+from models.resource_article import ResourceArticle
 from models.resource import Resource
 from providers.chat_agent import ChatAgentProvider
 from providers.classifier_agent import ClassifierAgentProvider
@@ -112,6 +117,244 @@ def test_build_embedded_text_includes_article_specific_fields() -> None:
     assert "RAG in Production" in embedded_text
     assert "Jane Doe" in embedded_text
     assert "tutorial" in embedded_text
+
+
+def test_persist_normalize_identifier_trims_and_lowercases() -> None:
+    """Identifier normalization should trim whitespace and lowercase."""
+    assert ingestion_persist_module._normalize_identifier(" 10.1000/ABC ") == "10.1000/abc"
+    assert ingestion_persist_module._normalize_identifier(" ") is None
+    assert ingestion_persist_module._normalize_identifier(None) is None
+
+
+def test_build_type_specific_payload_for_paper_normalizes_identifiers() -> None:
+    """Paper payload mirrored into type_specific should normalize DOI/arXiv ids."""
+    result = ClassificationResult(
+        name="Paper",
+        normalized_name="paper",
+        resource_type="paper",
+        main_categories=["research"],
+        short_description="desc",
+        doi=" 10.1000/ABC ",
+        arxiv_id=" 2501.12345V2 ",
+        venue="NeurIPS",
+    )
+
+    payload = ingestion_persist_module._build_type_specific_payload(result)
+
+    assert payload is not None
+    assert payload["doi"] == "10.1000/abc"
+    assert payload["arxiv_id"] == "2501.12345v2"
+    assert payload["venue"] == "NeurIPS"
+
+
+@pytest.mark.asyncio
+async def test_upsert_type_specific_metadata_routes_paper_to_paper_crud(monkeypatch) -> None:
+    """Paper resources should persist via resource_paper CRUD."""
+    paper_upsert = AsyncMock()
+    article_upsert = AsyncMock()
+    monkeypatch.setattr(
+        ingestion_persist_module.resource_paper_crud,
+        "upsert_by_resource_id",
+        paper_upsert,
+    )
+    monkeypatch.setattr(
+        ingestion_persist_module.resource_article_crud,
+        "upsert_by_resource_id",
+        article_upsert,
+    )
+
+    result = ClassificationResult(
+        name="Paper",
+        normalized_name="paper",
+        resource_type="paper",
+        main_categories=["research"],
+        short_description="desc",
+        doi="10.1000/abc",
+    )
+
+    await ingestion_persist_module._upsert_type_specific_metadata(
+        object(),
+        resource_id=UUID("00000000-0000-0000-0000-000000000010"),
+        result=result,
+    )
+
+    paper_upsert.assert_awaited_once()
+    article_upsert.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_upsert_type_specific_metadata_routes_article_to_article_crud(monkeypatch) -> None:
+    """Article resources should persist via resource_article CRUD."""
+    paper_upsert = AsyncMock()
+    article_upsert = AsyncMock()
+    monkeypatch.setattr(
+        ingestion_persist_module.resource_paper_crud,
+        "upsert_by_resource_id",
+        paper_upsert,
+    )
+    monkeypatch.setattr(
+        ingestion_persist_module.resource_article_crud,
+        "upsert_by_resource_id",
+        article_upsert,
+    )
+
+    result = ClassificationResult(
+        name="Article",
+        normalized_name="article",
+        resource_type="article",
+        main_categories=["research"],
+        short_description="desc",
+        author_name="Jane Doe",
+    )
+
+    await ingestion_persist_module._upsert_type_specific_metadata(
+        object(),
+        resource_id=UUID("00000000-0000-0000-0000-000000000011"),
+        result=result,
+    )
+
+    article_upsert.assert_awaited_once()
+    paper_upsert.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_check_paper_identifier_dedup_returns_existing_by_doi(monkeypatch) -> None:
+    """Paper dedup should short-circuit ingestion when DOI matches an existing resource."""
+    resource_id = UUID("00000000-0000-0000-0000-000000000020")
+    ingestion_id = UUID("00000000-0000-0000-0000-000000000021")
+
+    monkeypatch.setattr(
+        ingestion_dedup_module.resource_paper_crud,
+        "get_by_doi",
+        AsyncMock(return_value=ResourcePaper(resource_id=resource_id, doi="10.1000/abc")),
+    )
+    monkeypatch.setattr(
+        ingestion_dedup_module.resource_paper_crud,
+        "get_by_arxiv_id",
+        AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(
+        ingestion_dedup_module.resource_crud,
+        "get",
+        AsyncMock(
+            return_value=Resource(
+                id=resource_id,
+                name="Existing Paper",
+                normalized_name="existing-paper",
+                canonical_url="https://arxiv.org/abs/0000.00000",
+                domain="arxiv.org",
+                resource_type="paper",
+                main_categories=["research"],
+                short_description="desc",
+                confidence_score=0.9,
+            )
+        ),
+    )
+    finalize_mock = AsyncMock(
+        return_value=ingestion_dedup_module.IngestResponse(
+            ingestion_id=str(ingestion_id),
+            resource_id=str(resource_id),
+            status="success",
+            confidence_score=0.77,
+        )
+    )
+    monkeypatch.setattr(ingestion_dedup_module, "_finalize_existing_duplicate", finalize_mock)
+
+    result = ClassificationResult(
+        name="Same Paper",
+        normalized_name="same-paper",
+        resource_type="paper",
+        main_categories=["research"],
+        short_description="desc",
+        doi=" 10.1000/ABC ",
+    )
+    provider_meta = ClassificationProviderResult(
+        result=result,
+        model_name="openai/gpt-4.1-mini",
+        prompt_version="v2",
+    )
+
+    response = await ingestion_dedup_module.check_paper_identifier_dedup(
+        object(),
+        canonical_url="https://example.com/paper",
+        ingestion_id=ingestion_id,
+        result=result,
+        confidence_score=0.77,
+        classification=provider_meta,
+    )
+
+    assert response is not None
+    assert response.resource_id == str(resource_id)
+    finalize_mock.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_check_paper_identifier_dedup_skips_non_paper(monkeypatch) -> None:
+    """Non-paper resources should not execute paper identifier dedup lookups."""
+    get_by_doi = AsyncMock()
+    monkeypatch.setattr(ingestion_dedup_module.resource_paper_crud, "get_by_doi", get_by_doi)
+
+    result = ClassificationResult(
+        name="Blog",
+        normalized_name="blog",
+        resource_type="article",
+        main_categories=["research"],
+        short_description="desc",
+        doi="10.1000/abc",
+    )
+    provider_meta = ClassificationProviderResult(result=result, model_name="m", prompt_version="v2")
+
+    response = await ingestion_dedup_module.check_paper_identifier_dedup(
+        object(),
+        canonical_url="https://medium.com/x",
+        ingestion_id=UUID("00000000-0000-0000-0000-000000000022"),
+        result=result,
+        confidence_score=0.5,
+        classification=provider_meta,
+    )
+
+    assert response is None
+    get_by_doi.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_get_resource_enriches_type_specific_for_paper(monkeypatch) -> None:
+    """Resource detail service should attach paper-specific metadata as type_specific."""
+    resource_id = UUID("00000000-0000-0000-0000-000000000030")
+    monkeypatch.setattr(
+        resource_service_module.resource_crud,
+        "get",
+        AsyncMock(
+            return_value=Resource(
+                id=resource_id,
+                name="Paper",
+                normalized_name="paper",
+                canonical_url="https://arxiv.org/abs/1234.5678",
+                domain="arxiv.org",
+                resource_type="paper",
+                main_categories=["research"],
+                short_description="desc",
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        resource_service_module.resource_paper_crud,
+        "get_by_resource_id",
+        AsyncMock(
+            return_value=ResourcePaper(
+                resource_id=resource_id,
+                abstract="Transformer paper",
+                venue="NeurIPS",
+                doi="10.1000/abc",
+            )
+        ),
+    )
+
+    resource = await resource_service_module.get_resource(object(), resource_id=resource_id)
+
+    assert resource.type_specific is not None
+    assert resource.type_specific["venue"] == "NeurIPS"
+    assert resource.type_specific["doi"] == "10.1000/abc"
 
 
 @pytest.mark.asyncio
