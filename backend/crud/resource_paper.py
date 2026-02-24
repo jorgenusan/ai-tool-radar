@@ -18,10 +18,10 @@ class CRUDResourcePaper:
             await db.table(self.table_name)
             .select("*")
             .eq("resource_id", str(resource_id))
-            .maybe_single()
+            .limit(1)
             .execute()
         )
-        row = response.data
+        row = response.data[0] if response.data else None
         if not row:
             return None
         return ResourcePaper(**row)
@@ -46,10 +46,10 @@ class CRUDResourcePaper:
             await db.table(self.table_name)
             .select("*")
             .eq("doi", doi)
-            .maybe_single()
+            .limit(1)
             .execute()
         )
-        row = response.data
+        row = response.data[0] if response.data else None
         if not row:
             return None
         return ResourcePaper(**row)
@@ -60,10 +60,10 @@ class CRUDResourcePaper:
             await db.table(self.table_name)
             .select("*")
             .eq("arxiv_id", arxiv_id)
-            .maybe_single()
+            .limit(1)
             .execute()
         )
-        row = response.data
+        row = response.data[0] if response.data else None
         if not row:
             return None
         return ResourcePaper(**row)

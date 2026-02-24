@@ -16,10 +16,13 @@ class CRUDResourceArticle:
             await db.table(self.table_name)
             .select("*")
             .eq("resource_id", str(resource_id))
-            .maybe_single()
+            .limit(1)
             .execute()
         )
-        return ResourceArticle(**response.data) if response.data else None
+        row = response.data[0] if response.data else None
+        if not row:
+            return None
+        return ResourceArticle(**row)
 
     async def upsert_by_resource_id(
         self,

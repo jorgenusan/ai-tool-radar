@@ -18,10 +18,10 @@ class CRUDResource:
             await db.table(self.table_name)
             .select("*")
             .eq("id", str(resource_id))
-            .maybe_single()
+            .limit(1)
             .execute()
         )
-        row = response.data
+        row = response.data[0] if response.data else None
         if not row:
             return None
         return Resource(**row)
@@ -62,10 +62,10 @@ class CRUDResource:
             await db.table(self.table_name)
             .select("*")
             .eq("normalized_name", normalized_name)
-            .maybe_single()
+            .limit(1)
             .execute()
         )
-        row = response.data
+        row = response.data[0] if response.data else None
         if not row:
             return None
         return Resource(**row)
@@ -76,10 +76,10 @@ class CRUDResource:
             await db.table(self.table_name)
             .select("*")
             .eq("canonical_url", canonical_url)
-            .maybe_single()
+            .limit(1)
             .execute()
         )
-        row = response.data
+        row = response.data[0] if response.data else None
         if not row:
             return None
         return Resource(**row)
