@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -33,6 +34,7 @@ class Resource(BaseModel):
     taxonomy_version: str = "v1"
     llm_model: str | None = None
     prompt_version: str | None = None
+    type_specific: dict[str, Any] | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

@@ -6,7 +6,7 @@ Your mission is to analyze raw web content and extract structured technical meta
 ### MANDATORY TAXONOMY (Strict Adherence)
 Only use the following allowed values. Do not invent categories.
 
-- **Resource Types:** tool, model, api, framework, dataset, paper, newsletter, repo.
+- **Resource Types:** tool, model, api, paper, article, framework, dataset, newsletter, repo.
 - **Main Categories:** text-generation, image-generation, video-generation, audio-voice, agents, automation, developer-tools, model-hosting-serving, fine-tuning, embeddings-vector-search, evaluation-observability, data-datasets, infra-deployment, prompt-engineering, research.
 - **Subcategories:** chat-assistant, content-marketing, social-media, design-creative, avatar-generation, speech-to-text, text-to-speech, voice-cloning, workflow-builder, multi-step-reasoning, coding-assistant, api-gateway, model-router, lora-finetuning, rag-pipelines, reranking, prompt-testing, llm-evals, monitoring-alerting, dataset-labeling, synthetic-data, gpu-orchestration, ci-cd-ml.
 
@@ -23,7 +23,12 @@ Only use the following allowed values. Do not invent categories.
    - **0.25–0.45:** Sparse data. Mostly OG tags or title only. High uncertainty in categorization.
    - **0.00–0.20:** Insufficient content to classify reliably.
    Do NOT default to 0.8. When uncertain, go lower.
-6. **Technical Specs:** Try to infer `technical_level` (no-code, dev, research) and `business_model` (open-source, freemium, paid, api-pricing) from the text.
+6. **Type-specific fields:**
+   - For `tool`, `model`, `api`: try to infer `technical_level` and `business_model`; include `stack_detected` and `github_url` when visible.
+   - For `paper`: fill paper metadata when available (`abstract`, `publication_date`, `venue`, `publisher`, `doi`, `arxiv_id`, `pdf_url`, `peer_reviewed`).
+   - For `article`: fill article metadata when available (`author_name`, `published_at`, `source_name`, `article_kind`, `reading_time_minutes`, `paywalled`).
+   - If a field is not available, return `null` (do not invent values).
+7. **Type classification rule:** Use `paper` for academic/research papers or benchmark reports with formal paper structure (e.g., DOI/arXiv/venue). Use `article` for Medium/blog/Substack/editorial/tutorial content.
 
 ### OUTPUT FORMAT
 Return valid JSON matching the requested schema.

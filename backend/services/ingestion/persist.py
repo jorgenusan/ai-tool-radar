@@ -1,13 +1,59 @@
 from __future__ import annotations
 
+from uuid import UUID
+
 from supabase import AsyncClient
 
 from config import Settings
+from crud.resource_article import resource_article as resource_article_crud
+from crud.resource_paper import resource_paper as resource_paper_crud
 from crud.resource import resource as resource_crud
 from crud.resource_source import resource_source as resource_source_crud
 from domain.confidence import ConfidenceResult
 from models.classification import ClassificationProviderResult, ClassificationResult
 from models.resource import Resource, ResourceCreate, ResourceSourceCreate
+from models.resource_article import ResourceArticleUpsert
+from models.resource_paper import ResourcePaperUpsert
+
+
+async def _upsert_type_specific_metadata(
+    db: AsyncClient,
+    *,
+    resource_id: UUID,
+    result: ClassificationResult,
+) -> None:
+    """Persist type-specific metadata in specialized tables when applicable."""
+    if result.resource_type == "paper":
+        await resource_paper_crud.upsert_by_resource_id(
+            db,
+            ResourcePaperUpsert(
+                resource_id=resource_id,
+                abstract=result.abstract,
+                publication_date=result.publication_date,
+                venue=result.venue,
+                publisher=result.publisher,
+                doi=result.doi,
+                arxiv_id=result.arxiv_id,
+                pdf_url=result.pdf_url,
+                peer_reviewed=result.peer_reviewed,
+            ),
+        )
+        return
+
+    if result.resource_type == "article":
+        await resource_article_crud.upsert_by_resource_id(
+            db,
+            ResourceArticleUpsert(
+                resource_id=resource_id,
+                author_name=result.author_name,
+                published_at=result.published_at,
+                source_name=result.source_name,
+                article_kind=result.article_kind,
+                reading_time_minutes=result.reading_time_minutes,
+                paywalled=result.paywalled,
+            ),
+        )
+        return
 
 
 async def upsert_resource_and_source(
@@ -20,7 +66,7 @@ async def upsert_resource_and_source(
     classification: ClassificationProviderResult,
     settings: Settings,
 ) -> Resource:
-    """Upsert the resource record and link its primary source URL."""
+    """Upsert the base resource, type-specific metadata, and primary source URL."""
     resource_row = await resource_crud.upsert(
         db,
         ResourceCreate(
@@ -50,6 +96,7 @@ async def upsert_resource_and_source(
             prompt_version=classification.prompt_version,
         ),
     )
+    await _upsert_type_specific_metadata(db, resource_id=resource_row.id, result=result)
     await resource_source_crud.create_if_missing(
         db,
         ResourceSourceCreate(
