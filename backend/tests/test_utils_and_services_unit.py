@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
 import pytest
 
+import providers.classifier_agent as classifier_module
 from config import Settings
 from domain.confidence import compute_confidence
 from exceptions import ProviderError
@@ -59,24 +61,32 @@ def test_build_embedded_text_includes_core_fields() -> None:
 
 
 @pytest.mark.asyncio
-async def test_classifier_provider_parses_valid_llm_json(monkeypatch) -> None:
-    """Verify classifier provider validates structured JSON output."""
-    provider = ClassifierAgentProvider(
-        Settings(openai_api_key="test-key", jina_api_key="test-jina-key")
+async def test_classifier_provider_parses_valid_llm_output(monkeypatch) -> None:
+    """Verify classifier provider returns structured result via instructor."""
+    provider = ClassifierAgentProvider(Settings(jina_api_key="test-jina-key"))
+
+    expected_result = ClassificationResult(
+        name="Test Tool",
+        normalized_name="test-tool",
+        resource_type="tool",
+        main_categories=["automation"],
+        subcategories=[],
+        short_description="Desc",
+        long_description="Long desc",
+        use_cases=["Automate workflows"],
+        technical_level="dev",
+        business_model="freemium",
+        stack_detected=["api"],
+        tags=["automation"],
+        github_url=None,
+        verbalized_score=0.88,
+        is_duplicate=False,
+        duplicate_of_name=None,
     )
 
-    async def fake_call_openai(payload: dict[str, object]) -> str:
-        _ = payload
-        return (
-            '{"name":"Test Tool","normalized_name":"test-tool","resource_type":"tool",'
-            '"main_categories":["automation"],"subcategories":[],"short_description":"Desc",'
-            '"long_description":"Long desc","use_cases":["Automate workflows"],'
-            '"technical_level":"dev","business_model":"freemium","stack_detected":["api"],'
-            '"tags":["automation"],"github_url":null,"verbalized_score":0.88,'
-            '"is_duplicate":false,"duplicate_of_name":null}'
-        )
-
-    monkeypatch.setattr(provider, "_call_openai", fake_call_openai)
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(return_value=expected_result)
+    monkeypatch.setattr(classifier_module, "_instructor_client", mock_client)
 
     result = await provider.classify(
         url="https://example.com",
@@ -85,21 +95,17 @@ async def test_classifier_provider_parses_valid_llm_json(monkeypatch) -> None:
     )
 
     assert result.result.normalized_name == "test-tool"
-    assert result.model_name == "openai:gpt-4.1-mini"
+    assert result.model_name == "openai/gpt-4.1-mini"
 
 
 @pytest.mark.asyncio
-async def test_classifier_provider_raises_on_invalid_json(monkeypatch) -> None:
-    """Verify classifier provider rejects invalid JSON output."""
-    provider = ClassifierAgentProvider(
-        Settings(openai_api_key="test-key", jina_api_key="test-jina-key")
-    )
+async def test_classifier_provider_raises_on_llm_failure(monkeypatch) -> None:
+    """Verify classifier provider raises ProviderError when LLM fails."""
+    provider = ClassifierAgentProvider(Settings(jina_api_key="test-jina-key"))
 
-    async def fake_call_openai(payload: dict[str, object]) -> str:
-        _ = payload
-        return "not-json"
-
-    monkeypatch.setattr(provider, "_call_openai", fake_call_openai)
+    mock_client = MagicMock()
+    mock_client.chat.completions.create = AsyncMock(side_effect=Exception("LLM error"))
+    monkeypatch.setattr(classifier_module, "_instructor_client", mock_client)
 
     with pytest.raises(ProviderError):
         await provider.classify(url="https://example.com", content="content", existing_names=[])
@@ -108,13 +114,13 @@ async def test_classifier_provider_raises_on_invalid_json(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_chat_provider_returns_llm_content(monkeypatch) -> None:
     """Verify chat provider returns grounded LLM content."""
-    provider = ChatAgentProvider(Settings(openai_api_key="test-key", jina_api_key="test-jina-key"))
+    import litellm
 
-    async def fake_call_openai(payload: dict[str, object]) -> str:
-        assert "messages" in payload
-        return "Use Test Tool because it matches automation workflows."
+    provider = ChatAgentProvider(Settings(jina_api_key="test-jina-key"))
 
-    monkeypatch.setattr(provider, "_call_openai", fake_call_openai)
+    fake_response = MagicMock()
+    fake_response.choices[0].message.content = "Use Test Tool because it matches automation workflows."
+    monkeypatch.setattr(litellm, "acompletion", AsyncMock(return_value=fake_response))
 
     answer = await provider.generate_answer(
         query="automation tool",
@@ -139,35 +145,15 @@ async def test_chat_provider_returns_llm_content(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_embeddings_provider_requires_openai_api_key() -> None:
-    """Verify embeddings provider fails when OpenAI API key is missing."""
-    provider = EmbeddingsProvider(
-        Settings(
-            openai_api_key="",
-            embedding_model="openai:text-embedding-3-small",
-        )
-    )
+async def test_embeddings_provider_calls_litellm(monkeypatch) -> None:
+    """Verify embeddings provider delegates to litellm.aembedding."""
+    import litellm
 
-    with pytest.raises(ProviderError):
-        await provider.embed_text("hello")
+    provider = EmbeddingsProvider(Settings(jina_api_key="test-jina-key"))
 
-
-@pytest.mark.asyncio
-async def test_embeddings_provider_calls_openai_path(monkeypatch) -> None:
-    """Verify embeddings provider delegates to OpenAI path when configured."""
-    provider = EmbeddingsProvider(
-        Settings(
-            openai_api_key="test-key",
-            embedding_model="openai:text-embedding-3-small",
-        )
-    )
-
-    async def fake_embed_with_openai(text: str, model: str) -> list[float]:
-        _ = text
-        assert model == "text-embedding-3-small"
-        return [0.1, 0.2, 0.3]
-
-    monkeypatch.setattr(provider, "_embed_with_openai", fake_embed_with_openai)
+    fake_response = MagicMock()
+    fake_response.data = [{"embedding": [0.1, 0.2, 0.3]}]
+    monkeypatch.setattr(litellm, "aembedding", AsyncMock(return_value=fake_response))
 
     vector = await provider.embed_text("hello")
 
@@ -175,15 +161,16 @@ async def test_embeddings_provider_calls_openai_path(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_embeddings_provider_invalid_model_format_raises() -> None:
-    """Verify invalid embedding model format raises a provider error."""
-    with pytest.raises(Exception):
-        EmbeddingsProvider(
-            Settings(
-                openai_api_key="test-key",
-                embedding_model="invalid-model-name",
-            )
-        )
+async def test_embeddings_provider_raises_on_litellm_error(monkeypatch) -> None:
+    """Verify embeddings provider wraps litellm errors as ProviderError."""
+    import litellm
+
+    provider = EmbeddingsProvider(Settings(jina_api_key="test-jina-key"))
+
+    monkeypatch.setattr(litellm, "aembedding", AsyncMock(side_effect=Exception("API error")))
+
+    with pytest.raises(ProviderError):
+        await provider.embed_text("hello")
 
 
 # ---------------------------------------------------------------------------

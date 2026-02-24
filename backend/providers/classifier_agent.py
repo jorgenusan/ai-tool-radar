@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import json
 
-import httpx
+import instructor
+import litellm
 
 from config import Settings
 from exceptions import ProviderError
 from models.classification import ClassificationProviderResult, ClassificationResult
 from prompts import CLASSIFIER_SYSTEM_PROMPT
+
+_instructor_client = instructor.from_litellm(litellm.acompletion)
 
 
 class ClassifierAgentProvider:
@@ -20,7 +23,7 @@ class ClassifierAgentProvider:
             settings: Application settings.
         """
         self._settings = settings
-        self.model_name = settings.openai_classifier_model
+        self.model_name = settings.classifier_model
         self.prompt_version = settings.prompt_version
 
     async def classify(
@@ -43,29 +46,36 @@ class ClassifierAgentProvider:
         Raises:
             ProviderError: If the LLM request fails or returns invalid output.
         """
-        if not self._settings.openai_api_key:
-            raise ProviderError(
-                "OPENAI_API_KEY is required for classification",
-                code="classifier_provider_not_configured",
+        messages = self._build_messages(url=url, content=content, existing_names=existing_names)
+        try:
+            result = await _instructor_client.chat.completions.create(
+                model=self._settings.classifier_model,
+                response_model=ClassificationResult,
+                messages=messages,
+                temperature=0,
+                max_retries=3,
+                timeout=self._settings.llm_timeout_seconds,
             )
+        except Exception as exc:
+            raise ProviderError(
+                "Classifier LLM request failed",
+                code="classifier_llm_request_failed",
+            ) from exc
 
-        payload = self._build_payload(url=url, content=content, existing_names=existing_names)
-        raw_content = await self._call_openai(payload)
-        result = self._parse_classification(raw_content)
         return ClassificationProviderResult(
             result=result,
-            model_name=f"openai:{self.model_name}",
+            model_name=self._settings.classifier_model,
             prompt_version=self.prompt_version,
         )
 
-    def _build_payload(
+    def _build_messages(
         self,
         *,
         url: str,
         content: str,
         existing_names: list[str],
-    ) -> dict[str, object]:
-        """Build chat-completions request payload.
+    ) -> list[dict[str, str]]:
+        """Build chat messages for the classification request.
 
         Args:
             url: Canonical resource URL.
@@ -73,7 +83,7 @@ class ClassifierAgentProvider:
             existing_names: Existing normalized names.
 
         Returns:
-            JSON payload for OpenAI chat completions.
+            Messages list for the chat completions call.
         """
         user_payload = {
             "url": url,
@@ -98,97 +108,7 @@ class ClassifierAgentProvider:
                 "duplicate_of_name": "string or null",
             },
         }
-        return {
-            "model": self.model_name,
-            "temperature": 0,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": CLASSIFIER_SYSTEM_PROMPT},
-                {"role": "user", "content": json.dumps(user_payload, ensure_ascii=True)},
-            ],
-        }
-
-    async def _call_openai(self, payload: dict[str, object]) -> str:
-        """Call OpenAI chat completions API.
-
-        Args:
-            payload: Chat completions payload.
-
-        Returns:
-            Raw JSON string content returned by the model.
-
-        Raises:
-            ProviderError: If the API call fails or content is missing.
-        """
-        timeout = httpx.Timeout(self._settings.llm_timeout_seconds)
-        headers = {
-            "Authorization": f"Bearer {self._settings.openai_api_key}",
-            "Content-Type": "application/json",
-        }
-        response: httpx.Response | None = None
-        last_error: Exception | None = None
-        attempts = max(self._settings.llm_max_retries, 0) + 1
-
-        for _attempt in range(attempts):
-            try:
-                async with httpx.AsyncClient(timeout=timeout) as client:
-                    response = await client.post(
-                        "https://api.openai.com/v1/chat/completions",
-                        headers=headers,
-                        json=payload,
-                    )
-                response.raise_for_status()
-                break
-            except httpx.HTTPError as exc:
-                last_error = exc
-                response = None
-
-        if response is None:
-            raise ProviderError(
-                "Classifier LLM request failed",
-                code="classifier_llm_request_failed",
-            ) from last_error
-
-        body = response.json()
-        try:
-            message = body["choices"][0]["message"]
-            content = message["content"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(
-                "Classifier LLM response is invalid",
-                code="classifier_llm_invalid_response",
-            ) from exc
-        if not isinstance(content, str) or not content.strip():
-            raise ProviderError(
-                "Classifier LLM returned empty content",
-                code="classifier_llm_empty_response",
-            )
-        return content
-
-    def _parse_classification(self, raw_content: str) -> ClassificationResult:
-        """Parse and validate model JSON output.
-
-        Args:
-            raw_content: Raw JSON string returned by the model.
-
-        Returns:
-            Validated classification result.
-
-        Raises:
-            ProviderError: If JSON parsing or validation fails.
-        """
-        try:
-            data = json.loads(raw_content)
-        except json.JSONDecodeError as exc:
-            raise ProviderError(
-                "Classifier LLM returned invalid JSON",
-                code="classifier_llm_invalid_json",
-            ) from exc
-        try:
-            result = ClassificationResult.model_validate(data)
-        except Exception as exc:
-            raise ProviderError(
-                "Classifier LLM JSON failed schema validation",
-                code="classifier_llm_schema_invalid",
-            ) from exc
-        return result
+        return [
+            {"role": "system", "content": CLASSIFIER_SYSTEM_PROMPT},
+            {"role": "user", "content": json.dumps(user_payload, ensure_ascii=True)},
+        ]

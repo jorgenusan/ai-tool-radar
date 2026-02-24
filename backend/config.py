@@ -20,10 +20,9 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_secret_key: str = ""
 
-    embedding_model: str = "openai:text-embedding-3-small"
-    openai_api_key: str = ""
-    openai_chat_model: str = "gpt-4.1-mini"
-    openai_classifier_model: str = "gpt-4.1-mini"
+    embedding_model: str = "openai/text-embedding-3-small"
+    chat_model: str = "openai/gpt-4.1-mini"
+    classifier_model: str = "openai/gpt-4.1-mini"
     embeddings_timeout_seconds: float = 15.0
     embeddings_max_retries: int = 1
     llm_timeout_seconds: float = 20.0
@@ -46,8 +45,6 @@ class Settings(BaseSettings):
 
     def validate_config(self) -> None:
         """Validate that required configuration is present."""
-        if not self.openai_api_key:
-            raise RuntimeError("OPENAI_API_KEY is required")
         if not self.jina_api_key:
             raise RuntimeError("JINA_API_KEY is required")
         if not self.supabase_url:

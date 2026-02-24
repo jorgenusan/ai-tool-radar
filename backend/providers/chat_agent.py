@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-import httpx
+import litellm
 
 from config import Settings
 from exceptions import ProviderError
@@ -20,7 +20,7 @@ class ChatAgentProvider:
             settings: Application settings.
         """
         self._settings = settings
-        self.model_name = settings.openai_chat_model
+        self.model_name = settings.chat_model
         self.prompt_version = settings.prompt_version
 
     async def generate_answer(
@@ -41,24 +41,38 @@ class ChatAgentProvider:
         Raises:
             ProviderError: If the LLM call fails or returns empty content.
         """
-        if not self._settings.openai_api_key:
-            raise ProviderError(
-                "OPENAI_API_KEY is required for chat",
-                code="chat_provider_not_configured",
+        messages = self._build_messages(query=query, results=results)
+        try:
+            response = await litellm.acompletion(
+                model=self._settings.chat_model,
+                messages=messages,
+                temperature=0.2,
+                timeout=self._settings.llm_timeout_seconds,
+                num_retries=self._settings.llm_max_retries,
             )
+            content = response.choices[0].message.content
+        except Exception as exc:
+            raise ProviderError(
+                "Chat LLM request failed",
+                code="chat_llm_request_failed",
+            ) from exc
 
-        payload = self._build_payload(query=query, results=results)
-        return await self._call_openai(payload)
+        if not isinstance(content, str) or not content.strip():
+            raise ProviderError(
+                "Chat LLM returned empty content",
+                code="chat_llm_empty_response",
+            )
+        return content.strip()
 
-    def _build_payload(self, *, query: str, results: list[HybridSearchItem]) -> dict[str, object]:
-        """Build the OpenAI chat payload.
+    def _build_messages(self, *, query: str, results: list[HybridSearchItem]) -> list[dict[str, str]]:
+        """Build the chat messages list.
 
         Args:
             query: User query.
             results: Retrieved shortlist.
 
         Returns:
-            OpenAI chat-completions payload.
+            Messages list for the chat completions call.
         """
         shortlist = [
             {
@@ -85,68 +99,7 @@ class ChatAgentProvider:
                 "Be concise and practical",
             ],
         }
-        return {
-            "model": self.model_name,
-            "temperature": 0.2,
-            "messages": [
-                {"role": "system", "content": CHAT_SYSTEM_PROMPT},
-                {"role": "user", "content": json.dumps(user_payload, ensure_ascii=True)},
-            ],
-        }
-
-    async def _call_openai(self, payload: dict[str, object]) -> str:
-        """Call OpenAI chat completions API and return text content.
-
-        Args:
-            payload: Chat-completions payload.
-
-        Returns:
-            Response text.
-
-        Raises:
-            ProviderError: If the call fails or response content is invalid.
-        """
-        timeout = httpx.Timeout(self._settings.llm_timeout_seconds)
-        headers = {
-            "Authorization": f"Bearer {self._settings.openai_api_key}",
-            "Content-Type": "application/json",
-        }
-        response: httpx.Response | None = None
-        last_error: Exception | None = None
-        attempts = max(self._settings.llm_max_retries, 0) + 1
-
-        for _attempt in range(attempts):
-            try:
-                async with httpx.AsyncClient(timeout=timeout) as client:
-                    response = await client.post(
-                        "https://api.openai.com/v1/chat/completions",
-                        headers=headers,
-                        json=payload,
-                    )
-                response.raise_for_status()
-                break
-            except httpx.HTTPError as exc:
-                last_error = exc
-                response = None
-
-        if response is None:
-            raise ProviderError(
-                "Chat LLM request failed",
-                code="chat_llm_request_failed",
-            ) from last_error
-
-        body = response.json()
-        try:
-            message = body["choices"][0]["message"]
-            content = message["content"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(
-                "Chat LLM response is invalid",
-                code="chat_llm_invalid_response",
-            ) from exc
-        if not isinstance(content, str) or not content.strip():
-            raise ProviderError(
-                "Chat LLM returned empty content",
-                code="chat_llm_empty_response",
-            )
-        return content.strip()
+        return [
+            {"role": "system", "content": CHAT_SYSTEM_PROMPT},
+            {"role": "user", "content": json.dumps(user_payload, ensure_ascii=True)},
+        ]
