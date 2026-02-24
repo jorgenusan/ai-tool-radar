@@ -1,7 +1,13 @@
+import tomllib
 from functools import lru_cache
-from importlib.metadata import version
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _get_version() -> str:
+    with open(Path(__file__).parent / "pyproject.toml", "rb") as f:
+        return tomllib.load(f)["project"]["version"]
 
 
 class Settings(BaseSettings):
@@ -10,7 +16,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_name: str = "AI Tool Radar API"
-    app_version: str = version("backend")
+    app_version: str = _get_version()
     api_prefix: str = "/v1"
 
     supabase_url: str = ""
