@@ -84,8 +84,7 @@ def compute_confidence(
 
     if verbalized is not None:
         raw = (
-            _ENSEMBLE_WEIGHTS["deterministic"] * det
-            + _ENSEMBLE_WEIGHTS["verbalized"] * verbalized
+            _ENSEMBLE_WEIGHTS["deterministic"] * det + _ENSEMBLE_WEIGHTS["verbalized"] * verbalized
         )
         method = "ensemble"
     else:

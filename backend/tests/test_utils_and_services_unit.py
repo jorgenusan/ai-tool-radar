@@ -5,14 +5,14 @@ from uuid import UUID
 import pytest
 
 from config import Settings
+from domain.confidence import compute_confidence
 from exceptions import ProviderError
 from models.chat import HybridSearchItem
+from models.classification import ClassificationResult
 from models.resource import Resource
 from providers.chat_agent import ChatAgentProvider
 from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
-from domain.confidence import ConfidenceSignals, compute_confidence
-from models.classification import ClassificationResult
 from utils.normalizer import canonicalize_url
 from utils.text_builder import build_embedded_text
 from utils.text_hash import sha256_text

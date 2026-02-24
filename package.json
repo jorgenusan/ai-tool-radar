@@ -1,0 +1,12 @@
+{
+  "name": "ai-tool-radar",
+  "private": true,
+  "scripts": {
+    "test:backend": "uv run --project backend pytest",
+    "test": "bun run test:backend",
+    "lint:backend": "uv run --project backend ruff check",
+    "lint:frontend": "bun run --cwd frontend lint",
+    "lint": "bun run lint:backend && bun run lint:frontend",
+    "lint:fix": "uv run --project backend ruff check --fix && uv run --project backend ruff format"
+  }
+}

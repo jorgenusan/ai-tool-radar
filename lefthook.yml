@@ -1,0 +1,14 @@
+pre-commit:
+  parallel: true
+  commands:
+    ruff-check:
+      glob: "backend/**/*.py"
+      root: "backend"
+      run: uv run ruff check --fix {staged_files}
+    ruff-format:
+      glob: "backend/**/*.py"
+      root: "backend"
+      run: uv run ruff format {staged_files}
+    eslint:
+      glob: "frontend/**/*.{ts,tsx,js,jsx}"
+      run: bun run --cwd frontend lint

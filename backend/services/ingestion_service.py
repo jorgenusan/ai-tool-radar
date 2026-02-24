@@ -7,6 +7,7 @@ from config import Settings
 from crud.ingestion import ingestion as ingestion_crud
 from crud.resource import resource as resource_crud
 from crud.resource_source import resource_source as resource_source_crud
+from domain.confidence import ConfidenceResult, compute_confidence
 from models.embedding import EmbeddingUpsertResult
 from models.ingestion import (
     IngestionCreate,
@@ -19,7 +20,6 @@ from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
 from providers.jina import JinaProvider
 from providers.og_fallback import OGFallbackProvider
-from domain.confidence import ConfidenceResult, compute_confidence
 from services.classification_service import classify_resource
 from services.embedding_service import upsert_resource_embedding
 from utils.normalizer import canonicalize_url
