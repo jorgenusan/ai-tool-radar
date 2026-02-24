@@ -21,7 +21,10 @@ class CRUDResourcePaper:
             .maybe_single()
             .execute()
         )
-        return ResourcePaper(**response.data) if response.data else None
+        row = response.data
+        if not row:
+            return None
+        return ResourcePaper(**row)
 
     async def upsert_by_resource_id(
         self,
@@ -46,7 +49,10 @@ class CRUDResourcePaper:
             .maybe_single()
             .execute()
         )
-        return ResourcePaper(**response.data) if response.data else None
+        row = response.data
+        if not row:
+            return None
+        return ResourcePaper(**row)
 
     async def get_by_arxiv_id(self, db: AsyncClient, arxiv_id: str) -> ResourcePaper | None:
         """Fetch paper metadata by arXiv identifier."""
@@ -57,7 +63,10 @@ class CRUDResourcePaper:
             .maybe_single()
             .execute()
         )
-        return ResourcePaper(**response.data) if response.data else None
+        row = response.data
+        if not row:
+            return None
+        return ResourcePaper(**row)
 
 
 resource_paper = CRUDResourcePaper()

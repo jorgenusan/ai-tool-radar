@@ -21,7 +21,10 @@ class CRUDResource:
             .maybe_single()
             .execute()
         )
-        return Resource(**response.data) if response.data else None
+        row = response.data
+        if not row:
+            return None
+        return Resource(**row)
 
     async def get_multi(
         self,
@@ -62,7 +65,10 @@ class CRUDResource:
             .maybe_single()
             .execute()
         )
-        return Resource(**response.data) if response.data else None
+        row = response.data
+        if not row:
+            return None
+        return Resource(**row)
 
     async def get_by_canonical_url(self, db: AsyncClient, canonical_url: str) -> Resource | None:
         """Fetch a resource by canonical URL."""
@@ -73,7 +79,10 @@ class CRUDResource:
             .maybe_single()
             .execute()
         )
-        return Resource(**response.data) if response.data else None
+        row = response.data
+        if not row:
+            return None
+        return Resource(**row)
 
     async def get_normalized_names(self, db: AsyncClient) -> list[str]:
         """Return all normalized resource names."""

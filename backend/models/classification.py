@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
-from models.resource import ResourceType
+from models.resource import BusinessModel, ResourceType, TechnicalLevel
 from models.resource_article import ArticleKind
 
 
@@ -19,8 +19,8 @@ class ClassificationResult(BaseModel):
     short_description: str
     long_description: str | None = None
     use_cases: list[str] = Field(default_factory=list)
-    technical_level: str | None = None
-    business_model: str | None = None
+    technical_level: TechnicalLevel | None = None
+    business_model: BusinessModel | None = None
     stack_detected: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     github_url: str | None = None
