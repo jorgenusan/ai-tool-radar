@@ -24,8 +24,8 @@ jobs:
 
       - name: Bump frontend package.json
         run: |
-          cd frontend
-          npm version ${{ steps.version.outputs.VERSION }} --no-git-tag-version
+          VERSION="${{ steps.version.outputs.VERSION }}"
+          jq --arg v "$VERSION" '.version = $v' frontend/package.json > tmp.json && mv tmp.json frontend/package.json
 
       - name: Bump backend pyproject.toml
         run: |
