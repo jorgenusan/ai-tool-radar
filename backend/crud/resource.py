@@ -64,6 +64,17 @@ class CRUDResource:
         )
         return Resource(**response.data) if response.data else None
 
+    async def get_by_canonical_url(self, db: AsyncClient, canonical_url: str) -> Resource | None:
+        """Fetch a resource by canonical URL."""
+        response = (
+            await db.table(self.table_name)
+            .select("*")
+            .eq("canonical_url", canonical_url)
+            .maybe_single()
+            .execute()
+        )
+        return Resource(**response.data) if response.data else None
+
     async def get_normalized_names(self, db: AsyncClient) -> list[str]:
         """Return all normalized resource names."""
         response = await db.table(self.table_name).select("normalized_name").execute()

@@ -61,6 +61,39 @@ async def run_ingestion(
     effective_classifier = classifier_provider or ClassifierAgentProvider(settings)
     effective_embeddings = embeddings_provider or EmbeddingsProvider(settings)
 
+    # Cheap exact-match dedup before any external provider calls.
+    existing_resource = await resource_crud.get_by_canonical_url(db, canonical_url)
+    if existing_resource:
+        logger.info(
+            "ingestion_canonical_duplicate_detected canonical_url={} resource_id={}",
+            canonical_url,
+            str(existing_resource.id),
+        )
+        await resource_source_crud.create_if_missing(
+            db,
+            ResourceSourceCreate(
+                resource_id=existing_resource.id,
+                source_url=canonical_url,
+                source_type="manual",
+            ),
+        )
+        success = await ingestion_crud.update_status(
+            db,
+            ingestion_row.id,
+            IngestionStatusUpdate(
+                status="success",
+                resource_id=existing_resource.id,
+                confidence_score=existing_resource.confidence_score,
+                embedding_status="skipped",
+            ),
+        )
+        return IngestResponse(
+            ingestion_id=str(success.id),
+            resource_id=str(existing_resource.id),
+            status=success.status,
+            confidence_score=existing_resource.confidence_score,
+        )
+
     content = ""
     used_jina = False
     try:
