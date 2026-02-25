@@ -51,6 +51,9 @@
   --color-border-main: var(--border);
   --color-border-hover: var(--border-hover);
   --color-border-active: var(--border-active);
+  --color-border-subtle: #2A2A2A;
+
+  --color-text-dim: var(--muted-foreground);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular;

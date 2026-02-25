@@ -264,7 +264,7 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
           </button>
         ))}
 
-        <div className="h-4 w-[1px] shrink-0 bg-border-main mx-1" />
+        <div className="mx-2 h-5 w-[1px] shrink-0 bg-border-subtle" />
 
         {/* PARAMETERS_EXTENDED BUTTON */}
         <button 

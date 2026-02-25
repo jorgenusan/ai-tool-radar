@@ -56,6 +56,15 @@ export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps
     return true;
   });
 
+  // Navigation Logic for SystemInspector
+  const selectedIndex = selectedTool ? filteredTools.findIndex(t => t.id === selectedTool.id) : -1;
+  const handleNext = selectedIndex >= 0 && selectedIndex < filteredTools.length - 1 
+    ? () => setSelectedTool(filteredTools[selectedIndex + 1]) 
+    : undefined;
+  const handlePrevious = selectedIndex > 0 
+    ? () => setSelectedTool(filteredTools[selectedIndex - 1]) 
+    : undefined;
+
   return (
     <>
       <section className="grid grid-cols-12 border-l border-t border-border-main md:mx-6 min-h-[400px]">
@@ -91,6 +100,8 @@ export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps
         tool={selectedTool} 
         onClose={() => setSelectedTool(null)} 
         onUpdate={handleUpdate}
+        onNext={handleNext}
+        onPrevious={handlePrevious}
       />
     </>
   );

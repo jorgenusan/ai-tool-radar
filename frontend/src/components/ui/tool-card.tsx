@@ -92,75 +92,87 @@ export function ToolCard({
             );
           })}
         </div>
-        <span className="shrink-0 font-mono text-[8px] text-text-dim/50 uppercase tracking-widest">
-          ID_{id.slice(0, 8).toUpperCase()}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-text-dim">
+          <span className="h-1 w-1 rounded-full bg-accent/40" />
+          <span className="opacity-70">ID_</span>
+          <span className="font-bold text-foreground/60">{id.slice(0, 8).toUpperCase()}</span>
+        </div>
       </div>
 
       {/* NAME + DESCRIPTION */}
-      <h3 className="mb-2 text-xl font-black tracking-tight text-white transition-colors">
+      <h3 className="mb-2 line-clamp-1 text-lg font-extrabold tracking-tight text-white transition-colors">
         {name}
       </h3>
-      <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-text-dim">
+      <p className="mb-4 h-[40px] line-clamp-2 text-sm leading-relaxed text-text-dim">
         {short_description}
       </p>
 
-      {/* USE CASES */}
-      {visibleUseCases.length > 0 && (
-        <ul className="mb-4 space-y-1.5">
-          {visibleUseCases.map((useCase, i) => (
-            <li key={i} className="flex items-start gap-2 font-mono text-xs leading-snug text-foreground">
-              <span className={cn("mt-px shrink-0", nature.color)}>→</span>
-              <span className="line-clamp-1">{useCase}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* USE CASES - Fixed height container for alignment */}
+      <div className="mb-4 h-[64px] overflow-hidden">
+        {visibleUseCases.length > 0 ? (
+          <ul className="space-y-1.5">
+            {visibleUseCases.map((useCase, i) => (
+              <li key={i} className="flex items-start gap-2 font-mono text-xs leading-snug text-foreground">
+                <span className={cn("mt-px shrink-0", nature.color)}>→</span>
+                <span className="line-clamp-1">{useCase}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="flex h-full items-center justify-center border border-dashed border-border-main/30">
+             <span className="font-mono text-[9px] uppercase text-text-dim/30">No_Use_Cases_Defined</span>
+          </div>
+        )}
+      </div>
 
       {/* SPACER */}
       <div className="flex-1" />
 
-      {/* SPECS — Restoration of the original "Badge" style */}
-      <div className="mt-4 border-t border-border-main pt-3 flex flex-col gap-2">
-        <div className="flex flex-col gap-1.5">
-          <span className="font-mono text-[8px] uppercase tracking-widest text-text-dim">Specs</span>
-          <div className="flex flex-wrap gap-1.5">
-            {/* Dynamic context badge (e.g. Citations for papers) */}
-            {resource_type === 'paper' && type_specific?.citations && (
-              <span className="mono-tag border border-border-main px-2 py-0.5 text-white bg-surface uppercase text-[9px]">
-                CITATIONS: {type_specific.citations}
-              </span>
-            )}
-            
-            {technical_level && (
-              <span className="mono-tag border border-border-main px-2 py-0.5 text-text-dim uppercase text-[9px]">
-                {technical_level}
-              </span>
-            )}
-            {business_model && (
-              <span className="mono-tag border border-border-main px-2 py-0.5 text-text-dim uppercase text-[9px]">
-                {business_model}
-              </span>
-            )}
-            
-            {!technical_level && !business_model && !type_specific?.citations && (
-              <span className="font-mono text-[9px] uppercase text-text-dim italic">METADATA_PENDING</span>
-            )}
-          </div>
-        </div>
-
-        {/* Tags Restoration (Original Style with Borders) */}
-        {visibleTags.length > 0 && (
+      {/* SPECS — Standardized height section */}
+      <div className="mt-4 flex min-h-[110px] flex-col justify-end border-t border-border-main pt-3">
+        <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap gap-1">
-              {visibleTags.map((tag) => (
-                <span key={tag} className="mono-tag border border-border-main px-1.5 py-0.5 text-text-dim text-[9px]">
-                  #{tag.toUpperCase()}
+            <span className="font-mono text-[8px] uppercase tracking-widest text-text-dim">Specs</span>
+            <div className="flex flex-wrap gap-1.5">
+              {/* Dynamic context badge (e.g. Citations for papers) */}
+              {resource_type === 'paper' && type_specific?.citations && (
+                <span className="mono-tag border border-border-main bg-white/10 px-2 py-0.5 text-[9px] uppercase text-white">
+                  CITATIONS: {type_specific.citations}
                 </span>
-              ))}
+              )}
+              
+              {technical_level && (
+                <span className="mono-tag border border-border-main bg-surface-alt px-2 py-0.5 text-[9px] uppercase text-foreground">
+                  {technical_level}
+                </span>
+              )}
+              {business_model && (
+                <span className="mono-tag border border-border-main bg-surface-alt px-2 py-0.5 text-[9px] uppercase text-foreground">
+                  {business_model}
+                </span>
+              )}
+              
+              {!technical_level && !business_model && !type_specific?.citations && (
+                <span className="font-mono text-[9px] italic uppercase text-text-dim/50">DATA_PENDING</span>
+              )}
             </div>
           </div>
-        )}
+
+          {/* Tags - Differentiated (No border, lighter weight) */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex min-h-[22px] flex-wrap gap-x-2 gap-y-1">
+              {visibleTags.length > 0 ? (
+                visibleTags.map((tag) => (
+                  <span key={tag} className="font-mono text-[9px] text-text-dim transition-colors hover:text-accent cursor-default">
+                    #{tag.toUpperCase()}
+                  </span>
+                ))
+              ) : (
+                <span className="font-mono text-[9px] uppercase text-text-dim/30">No_Tags</span>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

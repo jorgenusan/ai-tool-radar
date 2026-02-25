@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, ExternalLink, Activity, Save, RotateCcw } from "lucide-react";
+import { X, ExternalLink, Activity, Save, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
 import { 
   Sheet, 
   SheetContent, 
@@ -18,12 +18,30 @@ interface SystemInspectorProps {
   tool: any | null;
   onClose: () => void;
   onUpdate?: (updatedTool: any) => void;
+  onNext?: () => void;
+  onPrevious?: () => void;
 }
 
-export function SystemInspector({ tool, onClose, onUpdate }: SystemInspectorProps) {
+export function SystemInspector({ tool, onClose, onUpdate, onNext, onPrevious }: SystemInspectorProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<any>(null);
+
+  // Keyboard navigation within the inspector
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!tool || isEditing) return;
+      
+      if (e.key === "ArrowRight" && onNext) {
+        onNext();
+      } else if (e.key === "ArrowLeft" && onPrevious) {
+        onPrevious();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [tool, isEditing, onNext, onPrevious]);
 
   useEffect(() => {
     if (tool) {
@@ -79,9 +97,32 @@ export function SystemInspector({ tool, onClose, onUpdate }: SystemInspectorProp
         showCloseButton={false}
       >
         <SheetHeader className="h-14 flex flex-row items-center justify-between border-b border-border-main px-6 py-0 space-y-0 shrink-0">
-          <SheetTitle className="font-mono text-[10px] tracking-widest text-accent uppercase font-normal">
-            SYSTEM_INSPECTOR_v3 // {isEditing ? "EDIT_MODE" : "ANALYSIS_MODE"}
-          </SheetTitle>
+          <div className="flex items-center gap-4">
+            <SheetTitle className="font-mono text-[10px] tracking-widest text-accent uppercase font-normal">
+              SYSTEM_INSPECTOR_v3 // {isEditing ? "EDIT_MODE" : "ANALYSIS_MODE"}
+            </SheetTitle>
+            
+            {!isEditing && (
+              <div className="flex items-center border-l border-border-main ml-2 pl-4 gap-1">
+                <button 
+                  onClick={onPrevious}
+                  disabled={!onPrevious}
+                  className="p-1 text-text-dim hover:text-white disabled:opacity-20 transition-colors"
+                  title="Previous [Left Arrow]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button 
+                  onClick={onNext}
+                  disabled={!onNext}
+                  className="p-1 text-text-dim hover:text-white disabled:opacity-20 transition-colors"
+                  title="Next [Right Arrow]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
           <button 
             onClick={onClose}
             className="flex items-center gap-2 font-mono text-[10px] text-text-dim hover:text-white transition-colors"
