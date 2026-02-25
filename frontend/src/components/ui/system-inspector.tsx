@@ -9,6 +9,17 @@ import {
   SheetTitle,
   SheetDescription 
 } from "@/components/ui/sheet";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -18,14 +29,40 @@ interface SystemInspectorProps {
   tool: any | null;
   onClose: () => void;
   onUpdate?: (updatedTool: any) => void;
+  onDelete?: (deletedId: string) => void;
   onNext?: () => void;
   onPrevious?: () => void;
 }
 
-export function SystemInspector({ tool, onClose, onUpdate, onNext, onPrevious }: SystemInspectorProps) {
+export function SystemInspector({ tool, onClose, onUpdate, onDelete, onNext, onPrevious }: SystemInspectorProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [formData, setFormData] = useState<any>(null);
+
+  // ... useEffect logic ...
+
+  const handleDelete = async () => {
+    if (!tool) return;
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/v1/resources/${tool.id}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok) {
+        if (onDelete) onDelete(tool.id);
+        onClose();
+      } else {
+        console.error("Failed to delete resource");
+      }
+    } catch (error) {
+      console.error("Error deleting resource:", error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   // Keyboard navigation within the inspector
   useEffect(() => {
@@ -215,7 +252,8 @@ export function SystemInspector({ tool, onClose, onUpdate, onNext, onPrevious }:
                 <Button 
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="flex-1 h-14 font-mono text-sm font-black uppercase text-black"
+                  variant="outline"
+                  className="flex-1 h-14 font-mono text-sm font-black uppercase border-accent text-accent hover:bg-accent/10 transition-all"
                 >
                   {isSaving ? "SAVING_STREAM..." : "COMMIT_CHANGES"}
                 </Button>
@@ -313,10 +351,47 @@ export function SystemInspector({ tool, onClose, onUpdate, onNext, onPrevious }:
                   <Button 
                     variant="outline"
                     onClick={() => setIsEditing(true)}
-                    className="w-full h-14 font-mono text-sm font-black uppercase border-border-main hover:border-accent hover:bg-accent hover:text-black"
+                    className="w-full h-14 font-mono text-sm font-black uppercase border-accent/50 text-accent/70 hover:border-accent hover:text-accent hover:bg-transparent transition-all"
                   >
                     EDIT_METADATA_STREAM
                   </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        variant="outline"
+                        disabled={isDeleting}
+                        className="w-full h-14 font-mono text-sm font-black uppercase border-red-900/50 text-red-500/70 hover:border-red-500 hover:text-red-500 hover:bg-transparent transition-all"
+                      >
+                        {isDeleting ? "DELETING_NODE..." : "DELETE_METADATA_NODE"}
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="bg-surface border-border-main rounded-none font-mono max-w-[400px]">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle className="text-red-500 uppercase tracking-tighter">
+                          [!] DESTRUCTION_SEQUENCE_INITIALIZED
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-text-dim text-[11px] leading-relaxed uppercase">
+                          You are about to permanently erase: <br />
+                          <span className="text-accent font-black text-sm block mt-2 mb-2">
+                            &gt; {tool.name.toUpperCase()}
+                          </span>
+                          This action is <span className="text-red-500 font-bold">irreversible</span>. <br />
+                          Confirm system command?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter className="mt-6 gap-4">
+                        <AlertDialogCancel className="border-border-main bg-surface-alt text-[10px] uppercase rounded-none hover:bg-white/5 hover:text-white">
+                          [ ABORT_SEQUENCE ]
+                        </AlertDialogCancel>
+                        <AlertDialogAction 
+                          onClick={handleDelete}
+                          className="bg-red-900/20 border border-red-500 text-red-500 text-[10px] uppercase rounded-none hover:bg-red-500 hover:text-black transition-all"
+                        >
+                          [ CONFIRM_DELETION ]
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </section>
             </>

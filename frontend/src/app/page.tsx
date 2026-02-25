@@ -59,6 +59,11 @@ export default function Home() {
     }));
   };
 
+  const handleToolDelete = (deletedId: string) => {
+    setTools(prev => prev.filter(t => t.id !== deletedId));
+    setTotalCount(prev => prev - 1);
+  };
+
   const handleSearchResults = (results: any[] | null) => {
     setSearchResults(results);
   };
@@ -81,7 +86,7 @@ export default function Home() {
       />
 
       {/* TOOL GRID */}
-      <ToolList tools={displayedTools} filters={filters} onUpdate={handleToolUpdate} />
+      <ToolList tools={displayedTools} filters={filters} onUpdate={handleToolUpdate} onDelete={handleToolDelete} />
 
       {/* SYSTEM STATUS FEEDBACK */}
       <div className="flex w-full flex-col items-center justify-center py-24 px-6 gap-8">

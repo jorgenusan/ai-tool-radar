@@ -14,9 +14,10 @@ interface ClientToolListProps {
     needs_review: boolean;
   };
   onUpdate?: (updatedTool: Tool) => void;
+  onDelete?: (deletedId: string) => void;
 }
 
-export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps) {
+export function ClientToolList({ tools, filters, onUpdate, onDelete }: ClientToolListProps) {
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
 
   useEffect(() => {
@@ -100,6 +101,7 @@ export function ClientToolList({ tools, filters, onUpdate }: ClientToolListProps
         tool={selectedTool} 
         onClose={() => setSelectedTool(null)} 
         onUpdate={handleUpdate}
+        onDelete={onDelete}
         onNext={handleNext}
         onPrevious={handlePrevious}
       />
