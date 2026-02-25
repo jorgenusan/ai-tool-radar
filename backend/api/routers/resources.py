@@ -1,11 +1,11 @@
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response, status
 
+from crud.resource import resource as resource_crud
 from db.client import get_db
 from models.resource import Resource, ResourceUpdate
-from services.resource_service import get_resource, update_resource
 
 router = APIRouter(prefix="/resources")
 
@@ -16,7 +16,7 @@ async def resources_detail(
     db: Any = Depends(get_db),
 ) -> Resource:
     """Return a single resource by ID."""
-    return await get_resource(db, resource_id=resource_id)
+    return await resource_crud.get_detail(db, resource_id)
 
 
 @router.patch("/{resource_id}", response_model=Resource)
@@ -26,4 +26,14 @@ async def resources_update(
     db: Any = Depends(get_db),
 ) -> Resource:
     """Update a resource by ID."""
-    return await update_resource(db, resource_id=resource_id, payload=payload)
+    return await resource_crud.update(db, resource_id, payload)
+
+
+@router.delete("/{resource_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def resources_delete(
+    resource_id: UUID,
+    db: Any = Depends(get_db),
+) -> Response:
+    """Delete a resource by ID."""
+    await resource_crud.delete(db, resource_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

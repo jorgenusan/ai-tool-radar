@@ -4,6 +4,9 @@ from uuid import UUID
 
 from supabase import AsyncClient
 
+from crud.resource_article import resource_article as resource_article_crud
+from crud.resource_paper import resource_paper as resource_paper_crud
+from exceptions import NotFoundError
 from models.chat import HybridSearchItem
 from models.resource import Resource, ResourceCreate, ResourceUpdate
 
@@ -26,6 +29,34 @@ class CRUDResource:
         if not row:
             return None
         return Resource(**row)
+
+    async def get_detail(self, db: AsyncClient, resource_id: UUID) -> Resource:
+        """Fetch a resource enriched with type-specific metadata when available."""
+        resource = await self.get(db, resource_id)
+        if resource is None:
+            raise NotFoundError("Resource not found", code="resource_not_found")
+        type_specific: dict[str, object] | None = None
+
+        if resource.resource_type == "paper":
+            paper = await resource_paper_crud.get_by_resource_id(db, resource_id)
+            if paper is not None:
+                type_specific = paper.model_dump(
+                    mode="json",
+                    exclude={"resource_id", "created_at", "updated_at"},
+                    exclude_none=True,
+                )
+        elif resource.resource_type == "article":
+            article = await resource_article_crud.get_by_resource_id(db, resource_id)
+            if article is not None:
+                type_specific = article.model_dump(
+                    mode="json",
+                    exclude={"resource_id", "created_at", "updated_at"},
+                    exclude_none=True,
+                )
+
+        if type_specific is None:
+            return resource
+        return resource.model_copy(update={"type_specific": type_specific})
 
     async def get_multi(
         self,
@@ -108,7 +139,15 @@ class CRUDResource:
             .eq("id", str(resource_id))
             .execute()
         )
+        if not response.data:
+            raise NotFoundError("Resource not found", code="resource_not_found")
         return Resource(**response.data[0])
+
+    async def delete(self, db: AsyncClient, resource_id: UUID) -> None:
+        """Delete a resource by ID."""
+        response = await db.table(self.table_name).delete().eq("id", str(resource_id)).execute()
+        if not response.data:
+            raise NotFoundError("Resource not found", code="resource_not_found")
 
     async def list_by_type(
         self,

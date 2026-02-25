@@ -7,16 +7,16 @@ from uuid import UUID
 import pytest
 
 import providers.classifier_agent as classifier_module
+import api.routers.resources as resources_router_module
 import services.ingestion.dedup as ingestion_dedup_module
+import services.ingestion.fetch as ingestion_fetch_module
 import services.ingestion.persist as ingestion_persist_module
-import services.resource_service as resource_service_module
 import services.chat_service as chat_service_module
 from config import Settings
 from domain.confidence import compute_confidence
-from exceptions import ProviderError
+from exceptions import NotFoundError, ProviderError
 from models.chat import ChatRequest, HybridSearchFilters, HybridSearchItem, QueryIntent, QueryPlan
 from models.classification import ClassificationProviderResult, ClassificationResult
-from models.resource_paper import ResourcePaper
 from models.resource_article import ResourceArticle
 from models.resource import Resource
 from providers.chat_agent import ChatAgentProvider
@@ -220,6 +220,22 @@ async def test_upsert_type_specific_metadata_routes_article_to_article_crud(monk
 
 
 @pytest.mark.asyncio
+async def test_fetch_content_rejects_github_repository_404_page() -> None:
+    """GitHub repo URLs that return the GitHub 404 page should be rejected."""
+    jina = MagicMock()
+    jina.fetch_markdown = AsyncMock(return_value="Page not found · GitHub")
+    og_fallback = MagicMock()
+    og_fallback.fetch_metadata_text = AsyncMock(side_effect=ProviderError("fallback failed"))
+
+    with pytest.raises(ProviderError, match="GitHub repository URL returned a 404 page"):
+        await ingestion_fetch_module.fetch_content(
+            "https://github.com/google/gemini-cli",
+            jina=jina,
+            og_fallback=og_fallback,
+        )
+
+
+@pytest.mark.asyncio
 async def test_check_paper_identifier_dedup_returns_existing_by_doi(monkeypatch) -> None:
     """Paper dedup should short-circuit ingestion when DOI matches an existing resource."""
     resource_id = UUID("00000000-0000-0000-0000-000000000020")
@@ -321,42 +337,58 @@ async def test_check_paper_identifier_dedup_skips_non_paper(monkeypatch) -> None
 
 @pytest.mark.asyncio
 async def test_get_resource_enriches_type_specific_for_paper(monkeypatch) -> None:
-    """Resource detail service should attach paper-specific metadata as type_specific."""
+    """Resources router should delegate detail resolution to resource CRUD."""
     resource_id = UUID("00000000-0000-0000-0000-000000000030")
-    monkeypatch.setattr(
-        resource_service_module.resource_crud,
-        "get",
-        AsyncMock(
-            return_value=Resource(
-                id=resource_id,
-                name="Paper",
-                normalized_name="paper",
-                canonical_url="https://arxiv.org/abs/1234.5678",
-                domain="arxiv.org",
-                resource_type="paper",
-                main_categories=["research"],
-                short_description="desc",
-            )
-        ),
+    expected = Resource(
+        id=resource_id,
+        name="Paper",
+        normalized_name="paper",
+        canonical_url="https://arxiv.org/abs/1234.5678",
+        domain="arxiv.org",
+        resource_type="paper",
+        main_categories=["research"],
+        short_description="desc",
+        type_specific={"venue": "NeurIPS", "doi": "10.1000/abc"},
     )
-    monkeypatch.setattr(
-        resource_service_module.resource_paper_crud,
-        "get_by_resource_id",
-        AsyncMock(
-            return_value=ResourcePaper(
-                resource_id=resource_id,
-                abstract="Transformer paper",
-                venue="NeurIPS",
-                doi="10.1000/abc",
-            )
-        ),
+    get_detail_mock = AsyncMock(return_value=expected)
+    monkeypatch.setattr(resources_router_module.resource_crud, "get_detail", get_detail_mock)
+
+    resource = await resources_router_module.resources_detail(
+        resource_id=resource_id,
+        db=object(),
     )
 
-    resource = await resource_service_module.get_resource(object(), resource_id=resource_id)
+    assert resource == expected
+    get_detail_mock.assert_awaited_once()
 
-    assert resource.type_specific is not None
-    assert resource.type_specific["venue"] == "NeurIPS"
-    assert resource.type_specific["doi"] == "10.1000/abc"
+
+@pytest.mark.asyncio
+async def test_delete_resource_deletes_existing_resource(monkeypatch) -> None:
+    """Resources router should delegate delete to resource CRUD."""
+    resource_id = UUID("00000000-0000-0000-0000-000000000031")
+    db = object()
+    delete_mock = AsyncMock()
+    monkeypatch.setattr(resources_router_module.resource_crud, "delete", delete_mock)
+
+    response = await resources_router_module.resources_delete(resource_id=resource_id, db=db)
+
+    delete_mock.assert_awaited_once_with(db, resource_id)
+    assert response.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_delete_resource_raises_when_missing(monkeypatch) -> None:
+    """Resources router should bubble up CRUD not-found errors."""
+    delete_mock = AsyncMock(
+        side_effect=NotFoundError("Resource not found", code="resource_not_found")
+    )
+    monkeypatch.setattr(resources_router_module.resource_crud, "delete", delete_mock)
+
+    with pytest.raises(NotFoundError, match="Resource not found"):
+        await resources_router_module.resources_delete(
+            resource_id=UUID("00000000-0000-0000-0000-000000000032"),
+            db=object(),
+        )
 
 
 @pytest.mark.asyncio
