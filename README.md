@@ -48,7 +48,7 @@ Command-line style filtering right in the UI:
 
 - `type:paper` — filter by resource type
 - `cat:agents` — filter by technical category
-- Natural language: *"What tools can I use for RAG with Python
+- Natural language: *"What tools can I use for RAG with Python?"*
 Active filters are highlighted in the search bar so you always know what's applied.
 
 ### Multi-Type Resources

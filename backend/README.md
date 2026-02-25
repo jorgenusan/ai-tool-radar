@@ -24,26 +24,14 @@ Backend currently supports a unified catalog of AI resources with typed metadata
 
 ## Setup
 
-> **Prefer Docker?** Use `docker compose up` from the project root — see [`docker-compose.yml`](../docker-compose.yml).
+Always run the commands from the `backend/` directory.
 
 ### 1. Dependencies
 ```bash
 uv sync --dev
 ```
 
-### 2. Database
-
-Run the migration on your Supabase project via the SQL Editor or CLI:
-
-```bash
-# CLI
-supabase db push
-
-# or paste the file manually in Supabase → SQL Editor
-supabase/migrations/20260220000000_initial_schema.sql
-```
-
-### 3. Configuration
+### 2. Configuration
 ```bash
 cp sample.env .env
 ```
@@ -57,7 +45,20 @@ cp sample.env .env
 | `QUERY_PLANNER_MODEL` | LLM for query planning |
 | `CLASSIFIER_MODEL` | LLM for resource classification |
 
+### 3. Database
+
+Run the migration on your Supabase project via the SQL Editor or CLI:
+
+```bash
+# CLI
+supabase db push
+
+# or paste the file manually in Supabase → SQL Editor
+supabase/migrations/20260220000000_initial_schema.sql
+```
+
 ### 4. Development
+
 ```bash
 uv run uvicorn main:app --reload
 ```
@@ -65,6 +66,7 @@ uv run uvicorn main:app --reload
 ## Workflows
 
 ### Ingestion Pipeline
+
 1. **Scrape**: Clean Markdown extraction via Jina.
 2. **Extract**: Structured metadata extraction via Instructor/Pydantic (type-aware schema).
 3. **Dedup**:
@@ -105,9 +107,9 @@ Resilience: if the query planner fails, the endpoint falls back to direct hybrid
 - `ingestions`: Pipeline execution audit trail
 
 Detailed design references:
+
 - `docs/13-resource-expansion-contract-v1.md`
 - `docs/12-resource-expansion-roadmap.md`
-
 
 ## Docker
 
@@ -117,6 +119,7 @@ docker run --env-file .env -p 8000:8000 ai-tool-radar-backend
 ```
 
 Or use the compose at the project root to run both services together:
+
 ```bash
 # from project root
 docker compose up --build

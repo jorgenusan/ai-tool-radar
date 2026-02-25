@@ -12,14 +12,16 @@ High-density dashboard for AI tool exploration.
 
 ## Setup
 
-> **Prefer Docker?** Use `docker compose up` from the project root — see [`docker-compose.yml`](../docker-compose.yml).
+Always run the commands from the `frontend/` directory.
 
 ### 1. Dependencies
+
 ```bash
 bun install
 ```
 
 ### 2. Configuration
+
 ```bash
 cp sample.env .env.local
 ```
@@ -31,6 +33,7 @@ cp sample.env .env.local
 | `NEXT_PUBLIC_API_URL` | Backend API URL |
 
 ### 3. Development
+
 ```bash
 bun run dev
 ```
@@ -50,6 +53,7 @@ docker run --env-file .env -p 3000:3000 ai-tool-radar-frontend
 ```
 
 Or use the compose at the project root to run both services together:
+
 ```bash
 # from project root
 docker compose up --build
