@@ -220,7 +220,7 @@ async def test_upsert_type_specific_metadata_routes_article_to_article_crud(monk
 @pytest.mark.asyncio
 async def test_ingestion_fails_when_classifier_returns_error_page(monkeypatch) -> None:
     """When the LLM signals is_error_page=True, ingestion should emit FAILED/ERROR_PAGE."""
-    from models.ingestion import IngestionCreate, IngestRequest
+    from models.ingestion import IngestRequest
 
     monkeypatch.setattr(ingestion_service_module.ingestion_crud, "create", AsyncMock(return_value=MagicMock(id=UUID("00000000-0000-0000-0000-000000000099"))))
     monkeypatch.setattr(ingestion_service_module, "check_canonical_dedup", AsyncMock(return_value=None))
