@@ -14,9 +14,7 @@ class CRUDResourceEmbedding:
         """Upsert a resource embedding row by resource_id."""
         data = payload.model_dump(mode="json", exclude_none=True)
         response = (
-            await db.table(self.table_name)
-            .upsert(data, on_conflict="resource_id", default_to_null=False)
-            .execute()
+            await db.table(self.table_name).upsert(data, on_conflict="resource_id", default_to_null=False).execute()
         )
         return ResourceEmbedding(**response.data[0])
 

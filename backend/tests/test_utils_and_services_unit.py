@@ -18,6 +18,7 @@ from exceptions import NotFoundError, ProviderError
 from models.chat import ChatRequest, HybridSearchFilters, HybridSearchItem, QueryIntent, QueryPlan
 from models.classification import ClassificationProviderResult, ClassificationResult
 from models.resource import Resource
+from models.resource_paper import ResourcePaper
 from providers.chat_agent import ChatAgentProvider
 from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
@@ -28,9 +29,7 @@ from utils.text_hash import sha256_text
 
 def test_canonicalize_url_removes_tracking_params() -> None:
     """Verify URL canonicalization removes common tracking params."""
-    canonical_url, domain = canonicalize_url(
-        "https://www.example.com/path/?utm_source=x&fbclid=123&foo=bar"
-    )
+    canonical_url, domain = canonicalize_url("https://www.example.com/path/?utm_source=x&fbclid=123&foo=bar")
 
     assert domain == "example.com"
     assert canonical_url == "https://example.com/path?foo=bar"
@@ -378,9 +377,7 @@ async def test_delete_resource_deletes_existing_resource(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_delete_resource_raises_when_missing(monkeypatch) -> None:
     """Resources router should bubble up CRUD not-found errors."""
-    delete_mock = AsyncMock(
-        side_effect=NotFoundError("Resource not found", code="resource_not_found")
-    )
+    delete_mock = AsyncMock(side_effect=NotFoundError("Resource not found", code="resource_not_found"))
     monkeypatch.setattr(resources_router_module.resource_crud, "delete", delete_mock)
 
     with pytest.raises(NotFoundError, match="Resource not found"):
@@ -628,7 +625,8 @@ async def test_run_chat_falls_back_to_direct_search_when_planner_fails(monkeypat
     assert response.answer == "fallback answer"
     assert response.fallback_used is True
     search_mock.assert_awaited_once()
-    assert search_mock.await_args.kwargs["similarity_threshold"] == Settings(jina_api_key="test-jina-key").chat_similarity_threshold
+    expected_threshold = Settings(jina_api_key="test-jina-key").chat_similarity_threshold
+    assert search_mock.await_args.kwargs["similarity_threshold"] == expected_threshold
     assert search_mock.await_args.kwargs["filters"] == HybridSearchFilters(main_categories=["research"])
 
 

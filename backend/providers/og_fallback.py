@@ -41,10 +41,7 @@ class OGFallbackProvider:
             raise ProviderError("OG fallback request failed", code="og_request_failed") from exc
 
         html = response.text
-        og_data = {
-            match.group("key"): match.group("value").strip()
-            for match in OG_TAG_PATTERN.finditer(html)
-        }
+        og_data = {match.group("key"): match.group("value").strip() for match in OG_TAG_PATTERN.finditer(html)}
         title_match = TITLE_PATTERN.search(html)
         title = title_match.group("title").strip() if title_match else ""
 

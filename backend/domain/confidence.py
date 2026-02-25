@@ -83,9 +83,7 @@ def compute_confidence(
     signals = ConfidenceSignals(deterministic_score=det, verbalized_score=verbalized)
 
     if verbalized is not None:
-        raw = (
-            _ENSEMBLE_WEIGHTS["deterministic"] * det + _ENSEMBLE_WEIGHTS["verbalized"] * verbalized
-        )
+        raw = _ENSEMBLE_WEIGHTS["deterministic"] * det + _ENSEMBLE_WEIGHTS["verbalized"] * verbalized
         method = "ensemble"
     else:
         raw = det

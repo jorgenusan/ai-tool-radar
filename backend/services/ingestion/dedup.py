@@ -53,9 +53,7 @@ async def _finalize_existing_duplicate(
         ingestion_id=str(updated.id),
         resource_id=str(existing_resource_id),
         status=updated.status,
-        confidence_score=(
-            confidence_score if confidence_score is not None else existing_confidence_score
-        ),
+        confidence_score=(confidence_score if confidence_score is not None else existing_confidence_score),
     )
 
 

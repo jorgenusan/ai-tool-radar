@@ -18,13 +18,7 @@ class CRUDResource:
 
     async def get(self, db: AsyncClient, resource_id: UUID) -> Resource | None:
         """Fetch a resource by ID."""
-        response = (
-            await db.table(self.table_name)
-            .select("*")
-            .eq("id", str(resource_id))
-            .limit(1)
-            .execute()
-        )
+        response = await db.table(self.table_name).select("*").eq("id", str(resource_id)).limit(1).execute()
         row = response.data[0] if response.data else None
         if not row:
             return None
@@ -90,13 +84,7 @@ class CRUDResource:
         normalized_name: str,
     ) -> Resource | None:
         """Fetch a resource by normalized name."""
-        response = (
-            await db.table(self.table_name)
-            .select("*")
-            .eq("normalized_name", normalized_name)
-            .limit(1)
-            .execute()
-        )
+        response = await db.table(self.table_name).select("*").eq("normalized_name", normalized_name).limit(1).execute()
         row = response.data[0] if response.data else None
         if not row:
             return None
@@ -104,13 +92,7 @@ class CRUDResource:
 
     async def get_by_canonical_url(self, db: AsyncClient, canonical_url: str) -> Resource | None:
         """Fetch a resource by canonical URL."""
-        response = (
-            await db.table(self.table_name)
-            .select("*")
-            .eq("canonical_url", canonical_url)
-            .limit(1)
-            .execute()
-        )
+        response = await db.table(self.table_name).select("*").eq("canonical_url", canonical_url).limit(1).execute()
         row = response.data[0] if response.data else None
         if not row:
             return None
@@ -125,9 +107,7 @@ class CRUDResource:
         """Upsert a resource using canonical URL as conflict target."""
         data = payload.model_dump(mode="json", exclude_none=True)
         response = (
-            await db.table(self.table_name)
-            .upsert(data, on_conflict="canonical_url", default_to_null=False)
-            .execute()
+            await db.table(self.table_name).upsert(data, on_conflict="canonical_url", default_to_null=False).execute()
         )
         return Resource(**response.data[0])
 

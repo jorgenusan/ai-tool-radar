@@ -90,9 +90,7 @@ async def run_chat(
         # Use plan threshold for SEARCH intent; fall back to config default when a
         # LISTING plan degraded here (plan.similarity_threshold would be 0.0).
         threshold = (
-            plan.similarity_threshold
-            if plan.intent == QueryIntent.SEARCH
-            else settings.chat_similarity_threshold
+            plan.similarity_threshold if plan.intent == QueryIntent.SEARCH else settings.chat_similarity_threshold
         )
         search_result = await search_hybrid(
             db,
