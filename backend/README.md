@@ -108,11 +108,6 @@ Detailed design references:
 - `docs/13-resource-expansion-contract-v1.md`
 - `docs/12-resource-expansion-roadmap.md`
 
-## API Notes
-
-- `POST /v1/chat`: agentic chat — query planning + hybrid search + LLM answer. Response includes `fallback_used: bool`.
-- `POST /v1/ingest`: synchronous ingestion pipeline (current contract).
-- `GET /v1/resources/{id}`: returns base resource plus optional `type_specific` payload for `paper` / `article`.
 
 ## Docker
 
