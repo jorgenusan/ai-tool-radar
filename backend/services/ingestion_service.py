@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from typing import Any, AsyncGenerator
+
 from loguru import logger
 from supabase import AsyncClient
 
@@ -8,7 +11,7 @@ from crud.ingestion import ingestion as ingestion_crud
 from crud.resource import resource as resource_crud
 from domain.confidence import compute_confidence
 from models.embedding import EmbeddingUpsertResult
-from models.ingestion import IngestionCreate, IngestRequest, IngestResponse
+from models.ingestion import IngestionCreate, IngestRequest
 from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
 from providers.jina import JinaProvider
@@ -26,6 +29,10 @@ from services.ingestion.persist import upsert_resource_and_source
 from utils.normalizer import canonicalize_url
 
 
+def _emit(step: str, detail: str = "", data: Any = None) -> str:
+    return f"data: {json.dumps({'step': step, 'detail': detail, 'data': data})}\n\n"
+
+
 async def run_ingestion(
     db: AsyncClient,
     *,
@@ -35,8 +42,14 @@ async def run_ingestion(
     og_fallback_provider: OGFallbackProvider | None = None,
     classifier_provider: ClassifierAgentProvider | None = None,
     embeddings_provider: EmbeddingsProvider | None = None,
-) -> IngestResponse:
-    """Execute the ingestion pipeline for a URL."""
+) -> AsyncGenerator[str, None]:
+    """Execute the ingestion pipeline for a URL, yielding SSE progress events."""
+    effective_jina = jina_provider or JinaProvider(settings)
+    effective_og = og_fallback_provider or OGFallbackProvider(settings)
+    effective_classifier = classifier_provider or ClassifierAgentProvider(settings)
+    effective_embeddings = embeddings_provider or EmbeddingsProvider(settings)
+
+    yield _emit("INITIALIZING", "CANONICALIZING_URL")
     canonical_url, domain = canonicalize_url(request.url)
     logger.info("ingestion_started url={} canonical_url={}", request.url, canonical_url)
     ingestion_row = await ingestion_crud.create(
@@ -44,14 +57,12 @@ async def run_ingestion(
         IngestionCreate(input_url=request.url, status="partial"),
     )
 
-    effective_jina = jina_provider or JinaProvider(settings)
-    effective_og = og_fallback_provider or OGFallbackProvider(settings)
-    effective_classifier = classifier_provider or ClassifierAgentProvider(settings)
-    effective_embeddings = embeddings_provider or EmbeddingsProvider(settings)
-
+    yield _emit("DEDUP_CHECK", "CHECKING_EXISTING_RECORDS")
     if response := await check_canonical_dedup(db, canonical_url=canonical_url, ingestion_id=ingestion_row.id):
-        return response
+        yield _emit("COMPLETED", "RESOURCE_ALREADY_EXISTS", response.model_dump())
+        return
 
+    yield _emit("FETCHING", f"EXTRACTING_CONTENT_FROM_{domain.upper()}")
     try:
         content, used_jina = await fetch_content(
             canonical_url,
@@ -60,8 +71,11 @@ async def run_ingestion(
         )
     except Exception as exc:
         logger.warning("ingestion_scrape_failed canonical_url={} error={}", canonical_url, str(exc))
-        return await finalize_failed(db, ingestion_row.id, error_code="scrape_failed", error_message=str(exc))
+        await finalize_failed(db, ingestion_row.id, error_code="scrape_failed", error_message=str(exc))
+        yield _emit("FAILED", "SCRAPE_FAILED")
+        return
 
+    yield _emit("CLASSIFYING", "ANALYZING_WITH_AI_AGENT")
     existing_names = await resource_crud.get_normalized_names(db)
     try:
         classification = await classify_resource(
@@ -72,7 +86,10 @@ async def run_ingestion(
         )
     except Exception as exc:
         logger.warning("ingestion_classification_failed canonical_url={} error={}", canonical_url, str(exc))
-        return await finalize_failed(db, ingestion_row.id, error_code="classification_failed", error_message=str(exc))
+        await finalize_failed(db, ingestion_row.id, error_code="classification_failed", error_message=str(exc))
+        yield _emit("FAILED", "CLASSIFICATION_FAILED")
+        return
+
     result = classification.result
     confidence = compute_confidence(result=result, content=content, used_jina=used_jina)
     logger.info(
@@ -91,7 +108,8 @@ async def run_ingestion(
         confidence_score=confidence.final_score,
         classification=classification,
     ):
-        return response
+        yield _emit("COMPLETED", "RESOURCE_ALREADY_EXISTS", response.model_dump())
+        return
 
     if result.is_duplicate and result.duplicate_of_name:
         if response := await check_name_dedup(
@@ -103,8 +121,10 @@ async def run_ingestion(
             model_name=classification.model_name,
             prompt_version=classification.prompt_version,
         ):
-            return response
+            yield _emit("COMPLETED", "RESOURCE_ALREADY_EXISTS", response.model_dump())
+            return
 
+    yield _emit("PERSISTING", f"SAVING_{result.resource_type.upper()}_TO_DATABASE")
     try:
         resource_row = await upsert_resource_and_source(
             db,
@@ -117,8 +137,11 @@ async def run_ingestion(
         )
     except Exception as exc:
         logger.warning("ingestion_persist_failed canonical_url={} error={}", canonical_url, str(exc))
-        return await finalize_failed(db, ingestion_row.id, error_code="persist_failed", error_message=str(exc))
+        await finalize_failed(db, ingestion_row.id, error_code="persist_failed", error_message=str(exc))
+        yield _emit("FAILED", "PERSIST_FAILED")
+        return
 
+    yield _emit("INDEXING", "GENERATING_VECTOR_EMBEDDINGS")
     try:
         embedding_result = await upsert_resource_embedding(
             db,
@@ -129,7 +152,8 @@ async def run_ingestion(
         logger.warning("ingestion_embedding_failed canonical_url={} error={}", canonical_url, str(exc))
         embedding_result = EmbeddingUpsertResult(ok=False, error_code="embedding_exception", error_message=str(exc))
 
-    return await finalize_success(
+    yield _emit("FINALIZING", "CLEANING_UP")
+    final_res = await finalize_success(
         db,
         ingestion_row.id,
         resource_row=resource_row,
@@ -137,3 +161,5 @@ async def run_ingestion(
         classification=classification,
         embedding_result=embedding_result,
     )
+
+    yield _emit("COMPLETED", "INGESTION_SUCCESSFUL", final_res.model_dump())

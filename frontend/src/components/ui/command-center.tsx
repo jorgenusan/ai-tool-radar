@@ -95,13 +95,44 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
         body: JSON.stringify({ url }),
       });
 
-      const data = await response.json();
-      if (response.ok) {
-        setStatusMessage(`SUCCESS> RESOURCE_ID: ${data.resource_id.slice(0, 8)} // STATUS: ${data.status}`);
-        setInputValue("");
-        onResourceAdded();
-      } else {
+      if (!response.ok) {
+        const data = await response.json();
         setStatusMessage(`ERROR> ${data.detail || "INGESTION_FAILED"}`);
+        return;
+      }
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) return;
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split("\n");
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            try {
+              const payload = JSON.parse(line.slice(6));
+              const { step, detail, data, error } = payload;
+
+              if (step === "COMPLETED") {
+                setStatusMessage(`SUCCESS> RESOURCE_ID: ${data.resource_id.slice(0, 8)} // STATUS: ${data.status}`);
+                setInputValue("");
+                onResourceAdded();
+              } else if (step === "FAILED") {
+                setStatusMessage(`ERROR> ${detail} // ${error || ""}`);
+              } else {
+                setStatusMessage(`BUSY> [${step}] ${detail}...`);
+              }
+            } catch (e) {
+              console.error("Error parsing stream chunk", e);
+            }
+          }
+        }
       }
     } catch (error) {
       setStatusMessage("ERROR> CONNECTION_FAILED_TO_BACKEND");

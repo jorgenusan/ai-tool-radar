@@ -1,33 +1,23 @@
-from typing import Any, cast
+from typing import Any, AsyncGenerator, cast
 from uuid import uuid4
 
 import pytest
 
 import api.routers.ingest as ingest_router
 from config import Settings
-from models.ingestion import IngestResponse
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status", ["success", "partial_failed", "failed"])
-async def test_ingest_endpoint_returns_pipeline_status(monkeypatch, status: str) -> None:
-    """Verify ingest router returns the status produced by ingestion service."""
+@pytest.mark.parametrize("final_step", ["COMPLETED", "FAILED"])
+async def test_ingest_endpoint_streams_sse_events(monkeypatch, final_step: str) -> None:
+    """Verify ingest router returns a StreamingResponse with SSE events from the service."""
+    import json
 
-    async def fake_run_ingestion(db, *, request, settings, **kwargs):
-        _ = db, request, settings, kwargs
-        return IngestResponse(
-            ingestion_id="ing-123",
-            resource_id=str(uuid4()) if status != "failed" else None,
-            status=status,
-            confidence_score=0.8 if status != "failed" else None,
-        )
+    async def fake_run_ingestion(db, *, request, settings, **kwargs) -> AsyncGenerator[str, None]:
+        yield f"data: {json.dumps({'step': 'INITIALIZING', 'detail': 'CANONICALIZING_URL', 'data': None})}\n\n"
+        yield f"data: {json.dumps({'step': final_step, 'detail': 'DONE', 'data': None})}\n\n"
 
     monkeypatch.setattr(ingest_router, "run_ingestion", fake_run_ingestion)
-    monkeypatch.setattr(
-        ingest_router,
-        "get_settings",
-        lambda: Settings(jina_api_key="test-jina-key"),
-    )
 
     response = await ingest_router.ingest(
         payload=ingest_router.IngestRequest(url="https://example.com"),
@@ -39,5 +29,11 @@ async def test_ingest_endpoint_returns_pipeline_status(monkeypatch, status: str)
         embeddings_provider=cast(Any, object()),
     )
 
-    assert response.ingestion_id == "ing-123"
-    assert response.status == status
+    assert response.media_type == "text/event-stream"
+
+    events = []
+    async for chunk in response.body_iterator:
+        events.append(json.loads(chunk.removeprefix("data: ").strip()))
+
+    assert events[0]["step"] == "INITIALIZING"
+    assert events[-1]["step"] == final_step
