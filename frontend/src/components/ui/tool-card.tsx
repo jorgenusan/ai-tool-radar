@@ -133,9 +133,9 @@ export function ToolCard({
             <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent/50 font-bold">System_Specs</span>
             <div className="flex flex-wrap gap-2">
               {/* Dynamic context badge (e.g. Citations for papers) */}
-              {resource_type === 'paper' && type_specific?.citations && (
+              {resource_type === 'paper' && Boolean(type_specific?.citations) && (
                 <span className="mono-tag border border-white/20 bg-white/5 px-2.5 py-1 text-[10px] uppercase text-white shadow-sm">
-                  CITATIONS: {type_specific.citations}
+                  CITATIONS: {String(type_specific!.citations)}
                 </span>
               )}
               
@@ -150,7 +150,7 @@ export function ToolCard({
                 </span>
               )}
               
-              {!technical_level && !business_model && !type_specific?.citations && (
+              {!technical_level && !business_model && !Boolean(type_specific?.citations) && (
                 <span className="font-mono text-[10px] italic uppercase text-text-dim/40 tracking-wider">DATA_PENDING_ANALYSIS</span>
               )}
             </div>

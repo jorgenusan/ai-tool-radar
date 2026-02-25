@@ -48,9 +48,8 @@ Command-line style filtering right in the UI:
 
 - `type:paper` — filter by resource type
 - `cat:agents` — filter by technical category
-- Natural language: *"What tools can I use for RAG with Python?"*
-
-The scan line turns **cyan** when a predicate is active.
+- Natural language: *"What tools can I use for RAG with Python
+Active filters are highlighted in the search bar so you always know what's applied.
 
 ### Multi-Type Resources
 
@@ -107,6 +106,29 @@ graph TD
 | Database | Supabase (PostgreSQL + pgvector) | Vector store + relational metadata |
 | AI/ML | LiteLLM + Instructor | Unified LLM interface + structured extraction |
 | Scraping | Jina AI Reader | Clean markdown from any URL |
+
+## Quick Start
+
+### Prerequisites
+
+- [Supabase](https://supabase.com/) project (free tier works)
+- API key for any [LiteLLM-supported provider](https://docs.litellm.ai/docs/providers) (OpenAI, Anthropic, Gemini, etc.)
+- [Jina AI](https://jina.ai/reader/) API key (free tier available)
+- [Docker](https://docs.docker.com/get-docker/)
+
+### Run with Docker
+
+```bash
+git clone https://github.com/jorgenusan/ai-tool-radar.git
+cd ai-tool-radar
+cp backend/sample.env backend/.env      # fill in your keys
+cp frontend/sample.env frontend/.env
+docker compose up --build
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+> For manual setup without Docker, see [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
 
 ## Contributing
 

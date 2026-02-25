@@ -111,6 +111,7 @@ export function SystemInspector({ tool, onClose, onUpdate, onDelete, onNext, onP
   if (!tool) return null;
 
   const handleSave = async () => {
+    if (!formData) return;
     setIsSaving(true);
     try {
       const payload = {
@@ -181,7 +182,7 @@ export function SystemInspector({ tool, onClose, onUpdate, onDelete, onNext, onP
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-          {isEditing ? (
+          {isEditing && formData ? (
             <div className="flex flex-col gap-8">
               <section>
                 <label className="mb-2 block font-mono text-[10px] text-accent uppercase">Resource_Name</label>
@@ -313,11 +314,11 @@ export function SystemInspector({ tool, onClose, onUpdate, onDelete, onNext, onP
                       {tool.resource_type || "GENERAL_TOOL"}
                     </span>
                   </div>
-                  {tool.resource_type === 'paper' && tool.type_specific?.citations && (
+                  {tool.resource_type === 'paper' && Boolean(tool.type_specific?.citations) && (
                     <div className="flex flex-col gap-1">
                       <span className="font-mono text-[9px] text-text-dim uppercase">Citations</span>
                       <span className="font-mono text-sm text-foreground uppercase">
-                        {tool.type_specific.citations}
+                        {String(tool.type_specific!.citations)}
                       </span>
                     </div>
                   )}

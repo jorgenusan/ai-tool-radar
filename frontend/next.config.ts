@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 const { version } = require("./package.json");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
   },
