@@ -92,7 +92,9 @@ async def run_ingestion(
 
     if result.is_error_page:
         logger.warning("ingestion_error_page canonical_url={}", canonical_url)
-        await finalize_failed(db, ingestion_row.id, error_code="error_page", error_message="URL resolved to an error page")
+        await finalize_failed(
+            db, ingestion_row.id, error_code="error_page", error_message="URL resolved to an error page"
+        )
         yield _emit("FAILED", "ERROR_PAGE")
         return
 
