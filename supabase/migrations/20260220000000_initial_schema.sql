@@ -25,7 +25,7 @@ create table if not exists resources (
   domain            text         not null,
   resource_type     text         not null check (resource_type in (
                                    'tool','model','api','framework',
-                                   'dataset','paper','newsletter','repo'
+                                   'dataset','paper','article','newsletter','repo'
                                  )),
   main_categories   text[]       not null,
   subcategories     text[]       not null default '{}',
@@ -87,7 +87,46 @@ create table if not exists resource_sources (
   unique(resource_id, source_url)
 );
 
--- 4. ingestions: Auditoría del pipeline
+-- 4. resource_papers: Metadata específica de papers (1:1)
+create table if not exists resource_papers (
+  resource_id        uuid primary key references resources(id) on delete cascade,
+  abstract           text,
+  publication_date   date,
+  venue              text,
+  publisher          text,
+  doi                text,
+  arxiv_id           text,
+  pdf_url            text,
+  peer_reviewed      boolean,
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now(),
+  constraint resource_papers_doi_unique unique (doi),
+  constraint resource_papers_arxiv_id_unique unique (arxiv_id)
+);
+
+-- 5. resource_articles: Metadata específica de artículos (1:1)
+create table if not exists resource_articles (
+  resource_id            uuid primary key references resources(id) on delete cascade,
+  author_name            text,
+  published_at           timestamptz,
+  source_name            text,
+  article_kind           text check (
+                           article_kind in (
+                             'blog_post',
+                             'tutorial',
+                             'analysis',
+                             'news_analysis',
+                             'opinion',
+                             'documentation_article'
+                           )
+                         ),
+  reading_time_minutes   integer check (reading_time_minutes is null or reading_time_minutes > 0),
+  paywalled              boolean,
+  created_at             timestamptz not null default now(),
+  updated_at             timestamptz not null default now()
+);
+
+-- 6. ingestions: Auditoría del pipeline
 create table if not exists ingestions (
   id                uuid         primary key default gen_random_uuid(),
   input_url         text         not null,
@@ -117,22 +156,31 @@ create table if not exists ingestions (
 create index if not exists resources_main_categories_idx on resources using gin(main_categories);
 create index if not exists resources_created_at_idx      on resources(created_at desc);
 create index if not exists resource_embeddings_embedding_idx on resource_embeddings using hnsw (embedding extensions.vector_cosine_ops);
+create index if not exists resource_papers_publication_date_idx on resource_papers(publication_date desc);
+create index if not exists resource_articles_published_at_idx   on resource_articles(published_at desc);
+create index if not exists resource_articles_source_name_idx    on resource_articles(source_name);
 
 -- RLS POLICIES
 alter table resources        enable row level security;
 alter table resource_embeddings  enable row level security;
 alter table resource_sources enable row level security;
+alter table resource_papers enable row level security;
+alter table resource_articles enable row level security;
 alter table ingestions       enable row level security;
 
 -- Public read access
 create policy "resources_select_public" on resources for select to anon, authenticated using (true);
 create policy "resource_embeddings_select_public" on resource_embeddings for select to anon, authenticated using (true);
 create policy "resource_sources_select_public" on resource_sources for select to anon, authenticated using (true);
+create policy "resource_papers_select_public" on resource_papers for select to anon, authenticated using (true);
+create policy "resource_articles_select_public" on resource_articles for select to anon, authenticated using (true);
 
 -- Full Service access
 create policy "resources_service_all" on resources for all to service_role using (true) with check (true);
 create policy "resource_embeddings_service_all" on resource_embeddings for all to service_role using (true) with check (true);
 create policy "resource_sources_service_all" on resource_sources for all to service_role using (true) with check (true);
+create policy "resource_papers_service_all" on resource_papers for all to service_role using (true) with check (true);
+create policy "resource_articles_service_all" on resource_articles for all to service_role using (true) with check (true);
 create policy "ingestions_service_all" on ingestions for all to service_role using (true) with check (true);
 
 -- FUNCTIONS & RPC
@@ -181,6 +229,7 @@ create or replace function match_resources_hybrid(
   filter_business_model  text    default null,
   filter_technical_level text    default null,
   filter_review_status   text[]  default null,
+  filter_resource_type   text[]  default null,
   similarity_threshold   float   default 0.4
 )
 returns table (
@@ -191,6 +240,7 @@ returns table (
   main_categories   text[],
   tags              text[],
   review_status     text,
+  resource_type     text,
   confidence_score  numeric,
   vector_score      float,
   text_score        float,
@@ -208,6 +258,7 @@ as $$
       r.main_categories,
       r.tags,
       r.review_status,
+      r.resource_type,
       r.confidence_score,
       (1 - (re.embedding <=> query_embedding))::float               as vector_score,
       case
@@ -232,6 +283,7 @@ as $$
       and (filter_business_model  is null or r.business_model  = filter_business_model)
       and (filter_technical_level is null or r.technical_level = filter_technical_level)
       and (filter_review_status   is null or r.review_status   = any(filter_review_status))
+      and (filter_resource_type   is null or r.resource_type   = any(filter_resource_type))
   ),
   ranked as (
     select *, (0.7 * vector_score + 0.3 * text_score) as hybrid_score
@@ -239,7 +291,7 @@ as $$
   )
   select
     resource_id, name, canonical_url, short_description,
-    main_categories, tags, review_status, confidence_score,
+    main_categories, tags, review_status, resource_type, confidence_score,
     vector_score, text_score, hybrid_score
   from ranked
   where hybrid_score >= similarity_threshold
@@ -252,3 +304,5 @@ grant execute on function match_resources_hybrid to anon, authenticated, service
 -- TRIGGERS
 create trigger resources_updated_at before update on resources for each row execute function update_updated_at();
 create trigger resource_embeddings_updated_at before update on resource_embeddings for each row execute function update_updated_at();
+create trigger resource_papers_updated_at before update on resource_papers for each row execute function update_updated_at();
+create trigger resource_articles_updated_at before update on resource_articles for each row execute function update_updated_at();

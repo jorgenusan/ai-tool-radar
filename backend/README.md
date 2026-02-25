@@ -31,7 +31,19 @@ Backend currently supports a unified catalog of AI resources with typed metadata
 uv sync --dev
 ```
 
-### 2. Configuration
+### 2. Database
+
+Run the migration on your Supabase project via the SQL Editor or CLI:
+
+```bash
+# CLI
+supabase db push
+
+# or paste the file manually in Supabase → SQL Editor
+supabase/migrations/20260220000000_initial_schema.sql
+```
+
+### 3. Configuration
 ```bash
 cp sample.env .env
 ```
@@ -45,7 +57,7 @@ cp sample.env .env
 | `QUERY_PLANNER_MODEL` | LLM for query planning |
 | `CLASSIFIER_MODEL` | LLM for resource classification |
 
-### 3. Development
+### 4. Development
 ```bash
 uv run uvicorn main:app --reload
 ```
