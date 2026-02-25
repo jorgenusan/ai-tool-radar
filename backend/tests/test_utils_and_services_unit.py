@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
@@ -9,10 +10,11 @@ import providers.classifier_agent as classifier_module
 import services.ingestion.dedup as ingestion_dedup_module
 import services.ingestion.persist as ingestion_persist_module
 import services.resource_service as resource_service_module
+import services.chat_service as chat_service_module
 from config import Settings
 from domain.confidence import compute_confidence
 from exceptions import ProviderError
-from models.chat import HybridSearchItem
+from models.chat import ChatRequest, HybridSearchFilters, HybridSearchItem, QueryIntent, QueryPlan
 from models.classification import ClassificationProviderResult, ClassificationResult
 from models.resource_paper import ResourcePaper
 from models.resource_article import ResourceArticle
@@ -546,3 +548,134 @@ def test_confidence_final_score_clamped() -> None:
     cr = compute_confidence(result=result, content="x" * 100000, used_jina=True)
 
     assert 0.0 <= cr.final_score <= 1.0
+
+
+def test_chat_merge_filters_keeps_ui_resource_type_over_planner() -> None:
+    """UI-selected resource_type should not be overwritten by planner output."""
+    merged = chat_service_module._merge_filters(
+        HybridSearchFilters(main_categories=["research"], resource_type=["model"]),
+        ["paper"],
+    )
+
+    assert merged.main_categories == ["research"]
+    assert merged.resource_type == ["model"]
+
+
+@pytest.mark.asyncio
+async def test_run_chat_falls_back_to_direct_search_when_planner_fails(monkeypatch) -> None:
+    """Planner failure should preserve chat availability via direct hybrid search."""
+    search_item = HybridSearchItem(
+        resource_id=UUID("00000000-0000-0000-0000-000000000101"),
+        name="Fallback Tool",
+        canonical_url="https://example.com/fallback",
+        short_description="desc",
+        main_categories=["automation"],
+        tags=[],
+        review_status="auto_published",
+        resource_type="tool",
+        confidence_score=0.8,
+        vector_score=0.7,
+        text_score=0.3,
+        hybrid_score=0.58,
+    )
+    search_mock = AsyncMock(return_value=chat_service_module.HybridSearchResult(items=[search_item]))
+    answer_mock = AsyncMock(return_value="fallback answer")
+    planner = MagicMock()
+    planner.plan = AsyncMock(side_effect=ProviderError("planner down", code="planner_failed"))
+
+    monkeypatch.setattr(chat_service_module, "search_hybrid", search_mock)
+
+    response = await chat_service_module.run_chat(
+        object(),
+        request=ChatRequest(query="all papers", filters=HybridSearchFilters(main_categories=["research"])),
+        settings=Settings(jina_api_key="test-jina-key"),
+        embeddings_provider=cast(Any, object()),
+        chat_provider=cast(Any, MagicMock(generate_answer=answer_mock)),
+        query_planner=cast(Any, planner),
+    )
+
+    assert response.answer == "fallback answer"
+    assert response.fallback_used is True
+    search_mock.assert_awaited_once()
+    assert search_mock.await_args.kwargs["similarity_threshold"] == Settings(jina_api_key="test-jina-key").chat_similarity_threshold
+    assert search_mock.await_args.kwargs["filters"] == HybridSearchFilters(main_categories=["research"])
+
+
+@pytest.mark.asyncio
+async def test_run_chat_listing_uses_list_by_type_and_skips_hybrid_search(monkeypatch) -> None:
+    """Valid LISTING plans should hit list_by_type and avoid vector search."""
+    listing_item = HybridSearchItem(
+        resource_id=UUID("00000000-0000-0000-0000-000000000102"),
+        name="Paper A",
+        canonical_url="https://arxiv.org/abs/1234.5678",
+        short_description="paper",
+        main_categories=["research"],
+        tags=[],
+        review_status="auto_published",
+        resource_type="paper",
+        confidence_score=0.95,
+    )
+    planner = MagicMock()
+    planner.plan = AsyncMock(
+        return_value=QueryPlan(
+            intent=QueryIntent.LISTING,
+            semantic_query=None,
+            resource_types=["paper"],
+            filters=HybridSearchFilters(),
+            similarity_threshold=0.0,
+        )
+    )
+    list_mock = AsyncMock(return_value=[listing_item])
+    search_mock = AsyncMock()
+    answer_mock = AsyncMock(return_value="listing answer")
+
+    monkeypatch.setattr(chat_service_module.crud_resource, "list_by_type", list_mock)
+    monkeypatch.setattr(chat_service_module, "search_hybrid", search_mock)
+
+    response = await chat_service_module.run_chat(
+        object(),
+        request=ChatRequest(query="all papers"),
+        settings=Settings(jina_api_key="test-jina-key"),
+        embeddings_provider=cast(Any, object()),
+        chat_provider=cast(Any, MagicMock(generate_answer=answer_mock)),
+        query_planner=cast(Any, planner),
+    )
+
+    assert response.answer == "listing answer"
+    list_mock.assert_awaited_once()
+    search_mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_run_chat_listing_without_types_degrades_to_search_with_safe_threshold(monkeypatch) -> None:
+    """LISTING plan without resource_types should degrade to SEARCH using default threshold."""
+    planner = MagicMock()
+    planner.plan = AsyncMock(
+        return_value=QueryPlan(
+            intent=QueryIntent.LISTING,
+            semantic_query=None,
+            resource_types=None,
+            filters=HybridSearchFilters(),
+            similarity_threshold=0.0,
+        )
+    )
+    search_mock = AsyncMock(return_value=chat_service_module.HybridSearchResult(items=[]))
+    answer_mock = AsyncMock(return_value="no matches")
+    list_mock = AsyncMock()
+    settings = Settings(jina_api_key="test-jina-key")
+
+    monkeypatch.setattr(chat_service_module, "search_hybrid", search_mock)
+    monkeypatch.setattr(chat_service_module.crud_resource, "list_by_type", list_mock)
+
+    await chat_service_module.run_chat(
+        object(),
+        request=ChatRequest(query="all papers"),
+        settings=settings,
+        embeddings_provider=cast(Any, object()),
+        chat_provider=cast(Any, MagicMock(generate_answer=answer_mock)),
+        query_planner=cast(Any, planner),
+    )
+
+    list_mock.assert_not_awaited()
+    search_mock.assert_awaited_once()
+    assert search_mock.await_args.kwargs["similarity_threshold"] == settings.chat_similarity_threshold

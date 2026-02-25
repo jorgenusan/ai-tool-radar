@@ -37,8 +37,11 @@ cp sample.env .env
 | Variable | Purpose |
 |---|---|
 | `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Database access |
-| `*_API_KEY` | Provider API Key (OpenAI, Anthropic, Gemini) |
+| `*_API_KEY` | API key for your LiteLLM-supported provider |
 | `JINA_API_KEY` | Scraping service key |
+| `CHAT_MODEL` | LLM for chat answer generation |
+| `QUERY_PLANNER_MODEL` | LLM for query planning |
+| `CLASSIFIER_MODEL` | LLM for resource classification |
 
 ### 3. Development
 ```bash
@@ -58,9 +61,25 @@ uv run uvicorn main:app --reload
    - Type-specific metadata in `resource_papers` / `resource_articles` (when applicable)
 5. **Embed**: Vector generation for semantic indexing (`resource_embeddings`) using type-aware `embedded_text`.
 
+### Agentic Chat (`POST /v1/chat`)
+
+Query planning runs before retrieval to interpret the user's intent:
+
+1. **Query Planner**: LLM (via Instructor) classifies the query into one of two intents:
+   - `listing` — enumerate resources by type ("all papers", "show me models") → direct DB query, no embedding.
+   - `search` — semantic query ("best tool for RAG", "tool for image generation") → hybrid search.
+2. **Retrieval**: Executes the appropriate strategy with filters merged from UI and planner.
+3. **Answer generation**: LLM produces a grounded response from the retrieved shortlist.
+
+Resilience: if the query planner fails, the endpoint falls back to direct hybrid search with the original request parameters (`fallback_used: true` in the response).
+
 ### Hybrid Search
-- **Semantic**: Vector similarity search.
-- **Metadata**: SQL-based filtering on structured fields.
+
+- **Semantic**: Vector similarity search via pgvector.
+- **Lexical**: Full-text search with `ts_rank`.
+- **Scoring**: `hybrid_score = 0.7 × vector_score + 0.3 × text_score`.
+- **Threshold fallback**: if no results meet the similarity threshold, retries with `threshold=0.0` and sets `fallback_used: true`.
+- **Filters**: `main_categories`, `subcategories`, `business_model`, `technical_level`, `review_status`, `resource_type`.
 
 ## Data Model (Summary)
 
@@ -77,8 +96,9 @@ Detailed design references:
 
 ## API Notes
 
-- `POST /v1/ingest`: synchronous ingestion pipeline (current contract)
-- `GET /v1/resources/{id}`: returns base resource plus optional `type_specific` payload for `paper` / `article`
+- `POST /v1/chat`: agentic chat — query planning + hybrid search + LLM answer. Response includes `fallback_used: bool`.
+- `POST /v1/ingest`: synchronous ingestion pipeline (current contract).
+- `GET /v1/resources/{id}`: returns base resource plus optional `type_specific` payload for `paper` / `article`.
 
 ## Quality Control
 

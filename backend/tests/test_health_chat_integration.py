@@ -19,8 +19,8 @@ async def test_health_endpoint(client) -> None:
 async def test_chat_endpoint_returns_service_response(monkeypatch) -> None:
     """Verify chat router delegates to chat service and returns its payload."""
 
-    async def fake_run_chat(db, *, request, settings, embeddings_provider, chat_provider):
-        _ = db, request, settings, embeddings_provider, chat_provider
+    async def fake_run_chat(db, *, request, settings, embeddings_provider, chat_provider, query_planner):
+        _ = db, request, settings, embeddings_provider, chat_provider, query_planner
         return ChatResponse(
             answer="Found 1 matching resources.",
             results=[],
@@ -34,6 +34,7 @@ async def test_chat_endpoint_returns_service_response(monkeypatch) -> None:
         db=object(),
         embeddings_provider=cast(Any, object()),
         chat_provider=cast(Any, object()),
+        query_planner=cast(Any, object()),
     )
 
     assert response.answer == "Found 1 matching resources."

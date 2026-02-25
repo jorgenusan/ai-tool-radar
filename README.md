@@ -27,7 +27,7 @@ graph TD
     Jina[Jina Reader]
     LLM[LiteLLM / Instructor]
 
-    User -->|Search / Browse| FE
+    User -->|Search / Browse / Chat| FE
     User -->|URL| FE
     FE -->|Ingest Request| BE
     BE -->|Scrape| Jina
@@ -35,8 +35,9 @@ graph TD
     BE -->|Classify & Embed| LLM
     LLM -->|Typed Metadata & Embeddings| BE
     BE -->|Store| DB
-    FE -->|Hybrid Search| BE
-    BE -->|Vector Search| DB
+    FE -->|Chat / Search| BE
+    BE -->|Query Plan & Answer| LLM
+    BE -->|Vector + Direct Query| DB
 ```
 
 ## Tech Stack
