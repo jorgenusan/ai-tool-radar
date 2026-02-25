@@ -1,21 +1,78 @@
+<div align="center">
+
+<img src="docs/logo.svg" alt="AI Tool Radar" width="64" height="64">
+
 # AI Tool Radar
 
-Engineering tool for cataloging and exploring the AI ecosystem.
-Precision over decoration.
+**Operating memory for the AI ecosystem.**
 
-## Vision
+A self-hosted catalog that automatically extracts, classifies, and indexes AI tools, models, papers, and APIs — powered by AI.
 
-Operating memory for AI resources. Automated extraction, classification, and indexing via LLM to provide a searchable, high-signal catalog of tools, papers, and technical articles.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/) [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)](https://fastapi.tiangolo.com/) [![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://python.org) [![Supabase](https://img.shields.io/badge/Supabase-pgvector-3ECF8E?logo=supabase)](https://supabase.com/) [![Bun](https://img.shields.io/badge/Bun-latest-fbf0df?logo=bun)](https://bun.sh/)
 
-## Key Functions
+</div>
 
-- **Automated Ingestion**: URL scraping via Jina Reader and structured metadata extraction via Instructor/Pydantic with **real-time SSE progress updates** (e.g., `[FETCHING]`, `[CLASSIFYING]`).
-- **Omnisearch Interface**: Command-line style filtering via predicates (e.g., `type:paper`, `cat:agents`) with integrated UI synchronization and visual "Predicate Mode" feedback.
-- **Multi-Type Resource Support**: Native support for `tool`, `model`, `api`, `paper`, and `article` with type-specific metadata (e.g., Citations for papers).
-- **Hybrid Search**: Resource discovery via vector similarity (semantic) and metadata filtering (SQL).
-- **AI Chat Interface**: Natural language queries for tool discovery with grounded technical justifications.
-- **Technical Taxonomy**: Closed category system for consistent resource classification.
-- **Dedup Guardrails**: Canonical URL dedup + identifier-based dedup for papers (`DOI`, `arXiv ID`).
+## The Problem
+
+The AI ecosystem ships faster than any Notion page can keep up with. New tools, papers, and APIs drop daily — and most discovery happens through Twitter threads you forget in 20 minutes.
+
+**AI Tool Radar** is your personal intelligence layer. Paste a URL. The system fetches, classifies, and indexes it automatically. Come back tomorrow and actually find what you saved.
+
+## Screenshots
+
+![Dashboard — grid view with terminal aesthetic](docs/front-dashboard.png)
+
+![Inspector — structured metadata panel](docs/front-resource-detail.png)
+
+## How It Works
+
+```text
+Paste URL → [FETCHING] → [CLASSIFYING] → [INDEXING] → Searchable in seconds
+```
+
+1. **Paste any URL** into the command center
+2. **Jina Reader** scrapes clean markdown from the page
+3. **LLM + Instructor** extracts structured metadata (type, categories, summary, tags)
+4. **pgvector** stores embeddings for semantic search
+5. **Done** — find it later by keyword, category, type, or natural language
+
+## Features
+
+### Automated Ingestion
+
+Drop any URL and get a structured catalog entry with real-time SSE progress (`[FETCHING]` → `[CLASSIFYING]` → `[INDEXING]`). Duplicate detection via canonical URL + paper identifiers (DOI, arXiv ID).
+
+### Omnisearch
+
+Command-line style filtering right in the UI:
+
+- `type:paper` — filter by resource type
+- `cat:agents` — filter by technical category
+- Natural language: *"What tools can I use for RAG with Python?"*
+
+The scan line turns **cyan** when a predicate is active.
+
+### Multi-Type Resources
+
+Native support for `tool`, `model`, `api`, `paper`, and `article` — each with type-specific metadata (e.g., citations for papers, license for models).
+
+### Hybrid Search
+
+Semantic similarity via pgvector + SQL metadata filtering. Find things even when you don't remember the exact name.
+
+### AI Chat
+
+Ask natural language questions about your catalog. Answers are grounded in your indexed resources with technical justifications.
+
+### Terminal Aesthetic
+
+Dark, high-signal UI. No decoration for decoration's sake — just information density and keyboard shortcuts.
+
+## Resource Taxonomy
+
+Resources are classified into a closed category system for consistent filtering:
+
+`agents` · `automation` · `text-generation` · `code-generation` · `image-generation` · `video-generation` · `audio` · `embeddings` · `vector-search` · `fine-tuning` · `evaluation` · `observability` · `infrastructure` · `frameworks` · `research`
 
 ## Architecture
 
@@ -43,46 +100,18 @@ graph TD
 
 ## Tech Stack
 
-| Layer | Technology | Key Features |
+| Layer | Technology | Role |
 |---|---|---|
-| Frontend | Next.js 16, React 19, Bun | Tailwind CSS v4, shadcn/ui, Terminal Aesthetic |
-| Backend | FastAPI, Python 3.13, uv | Async ingestion, Hybrid RAG |
-| Database | Supabase | PostgreSQL, pgvector, Real-time |
-| AI/ML | LiteLLM, Instructor | Unified provider interface + Structured data extraction |
-| Scraping | Jina AI | Clean Markdown extraction from any URL |
+| Frontend | Next.js 16, React 19, Bun | Terminal-aesthetic UI, SSE streaming |
+| Backend | FastAPI, Python 3.13, uv | Async ingestion pipeline, hybrid RAG |
+| Database | Supabase (PostgreSQL + pgvector) | Vector store + relational metadata |
+| AI/ML | LiteLLM + Instructor | Unified LLM interface + structured extraction |
+| Scraping | Jina AI Reader | Clean markdown from any URL |
 
-## Usage Guide
+## Contributing
 
-The **Command Center** (top input) acts as a unified CLI for the radar.
+Setup, dev standards, commit conventions, and release workflow in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### 1. Resource Ingestion
-Paste any valid URL and press `[ENTER]`. 
-- The system initializes a **Synchronous Ingestion Sequence**.
-- Real-time progress is streamed via SSE (e.g., `FETCHING`, `CLASSIFYING`, `INDEXING`).
-- Duplicates are automatically detected and blocked.
+## License
 
-### 2. Search & Discovery
-- **Natural Language:** Ask questions like *"What tools can I use for RAG with Python?"* or *"Latest research on agents"*.
-- **Omnisearch (Predicates):** Filter the grid instantly by typing:
-    - `type:<resource_type>` — e.g., `type:paper`, `type:tool`, `type:api`.
-    - `cat:<category_id>` — e.g., `cat:agents`, `cat:automation`, `cat:text-generation`.
-- **Feedback:** The "Scan Line" animation turns **Cyan** when a predicate is detected.
-
-### 3. Navigation Shortcuts
-- **Inspect:** Click any card to open the **System Inspector**.
-- **Cycle:** Use `[LEFT ARROW]` and `[RIGHT ARROW]` to browse resources while the Inspector is open.
-- **Exit:** Use `[ESC]` to close the Inspector or clear the current focus.
-- **Reset:** Clear the search input to instantly reset all active filters.
-
-## Current Scope Note
-
-- Backend supports typed resources (`tool`, `model`, `api`, `paper`, `article`) with type-specific metadata persistence.
-- Frontend UI adaptation for type-specific cards/filters is handled separately and may lag backend capabilities.
-
-## Getting Started
-
-Monorepo managed with Bun (frontend/tooling) and uv (backend).
-
-1. **Global Setup**: See [CONTRIBUTING.md](CONTRIBUTING.md).
-2. **Frontend**: See [frontend/README.md](frontend/README.md).
-3. **Backend**: See [backend/README.md](backend/README.md).
+MIT — see [LICENSE](LICENSE).
