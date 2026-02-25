@@ -24,6 +24,8 @@ Backend currently supports a unified catalog of AI resources with typed metadata
 
 ## Setup
 
+> **Prefer Docker?** Use `docker compose up` from the project root — see [`docker-compose.yml`](../docker-compose.yml).
+
 ### 1. Dependencies
 ```bash
 uv sync --dev
@@ -99,6 +101,19 @@ Detailed design references:
 - `POST /v1/chat`: agentic chat — query planning + hybrid search + LLM answer. Response includes `fallback_used: bool`.
 - `POST /v1/ingest`: synchronous ingestion pipeline (current contract).
 - `GET /v1/resources/{id}`: returns base resource plus optional `type_specific` payload for `paper` / `article`.
+
+## Docker
+
+```bash
+docker build -t ai-tool-radar-backend .
+docker run --env-file .env -p 8000:8000 ai-tool-radar-backend
+```
+
+Or use the compose at the project root to run both services together:
+```bash
+# from project root
+docker compose up --build
+```
 
 ## Quality Control
 
