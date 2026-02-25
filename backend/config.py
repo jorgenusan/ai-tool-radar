@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     embedding_model: str = "openai/text-embedding-3-small"
     chat_model: str = "openai/gpt-4.1-mini"
     classifier_model: str = "openai/gpt-4.1-mini"
+    query_planner_model: str = "openai/gpt-4.1-mini"
     embeddings_timeout_seconds: float = 15.0
     embeddings_max_retries: int = 1
     llm_timeout_seconds: float = 20.0

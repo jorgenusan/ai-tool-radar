@@ -18,6 +18,18 @@ ResourceType = Literal[
     "repo",
 ]
 
+RESOURCE_TYPES: list[str] = [
+    "tool",
+    "model",
+    "api",
+    "framework",
+    "dataset",
+    "paper",
+    "article",
+    "newsletter",
+    "repo",
+]
+
 TechnicalLevel = Literal["no-code", "dev", "research"]
 
 BusinessModel = Literal["open-source", "freemium", "paid", "api-pricing"]

@@ -26,6 +26,7 @@ async def match_resources_hybrid(
         "filter_business_model": effective_filters.business_model,
         "filter_technical_level": effective_filters.technical_level,
         "filter_review_status": effective_filters.review_status,
+        "filter_resource_type": effective_filters.resource_type,
         "query_text": query_text,
         "similarity_threshold": similarity_threshold,
     }

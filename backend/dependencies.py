@@ -6,6 +6,7 @@ from providers.classifier_agent import ClassifierAgentProvider
 from providers.embeddings import EmbeddingsProvider
 from providers.jina import JinaProvider
 from providers.og_fallback import OGFallbackProvider
+from providers.query_planner import QueryPlannerProvider
 
 
 def get_embeddings_provider(
@@ -41,3 +42,10 @@ def get_classifier_agent_provider(
 ) -> ClassifierAgentProvider:
     """Dependency factory for ClassifierAgentProvider."""
     return ClassifierAgentProvider(settings)
+
+
+def get_query_planner_provider(
+    settings: Settings = Depends(get_settings),
+) -> QueryPlannerProvider:
+    """Dependency factory for QueryPlannerProvider."""
+    return QueryPlannerProvider(settings)

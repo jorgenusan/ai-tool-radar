@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from enum import Enum
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -13,6 +14,7 @@ class HybridSearchFilters(BaseModel):
     business_model: str | None = None
     technical_level: str | None = None
     review_status: list[str] | None = None
+    resource_type: list[str] | None = None
 
 
 class HybridSearchItem(BaseModel):
@@ -25,10 +27,26 @@ class HybridSearchItem(BaseModel):
     main_categories: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     review_status: str
+    resource_type: str = ""
     confidence_score: float | None = None
-    vector_score: float
-    text_score: float
-    hybrid_score: float
+    vector_score: float | None = None
+    text_score: float | None = None
+    hybrid_score: float | None = None
+
+
+class QueryIntent(str, Enum):
+    LISTING = "listing"  # "all papers", "show me all models"
+    SEARCH = "search"  # everything else
+
+
+class QueryPlan(BaseModel):
+    """Structured query plan produced by the QueryPlannerProvider."""
+
+    intent: QueryIntent
+    semantic_query: str | None = None  # cleaned query for embedding (None for pure listing)
+    resource_types: list[str] | None = None
+    filters: HybridSearchFilters = Field(default_factory=HybridSearchFilters)
+    similarity_threshold: float  # 0.0 for listing, settings value for search
 
 
 class HybridSearchResult(BaseModel):

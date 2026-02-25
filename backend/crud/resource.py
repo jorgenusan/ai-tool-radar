@@ -4,6 +4,7 @@ from uuid import UUID
 
 from supabase import AsyncClient
 
+from models.chat import HybridSearchItem
 from models.resource import Resource, ResourceCreate, ResourceUpdate
 
 
@@ -108,6 +109,53 @@ class CRUDResource:
             .execute()
         )
         return Resource(**response.data[0])
+
+    async def list_by_type(
+        self,
+        db: AsyncClient,
+        *,
+        resource_types: list[str] | None,
+        limit: int = 20,
+    ) -> list[HybridSearchItem]:
+        """List active resources by type, ordered by confidence score descending.
+
+        Args:
+            db: Supabase async client.
+            resource_types: Resource types to filter by. If None, return all types.
+            limit: Maximum number of results.
+
+        Returns:
+            List of HybridSearchItem with score fields set to None.
+        """
+        query = (
+            db.table(self.table_name)
+            .select(
+                "id, name, canonical_url, short_description, "
+                "main_categories, tags, review_status, resource_type, confidence_score"
+            )
+            .eq("status", "active")
+        )
+        if resource_types:
+            query = query.in_("resource_type", resource_types)
+        query = query.order("confidence_score", desc=True).limit(limit)
+        response = await query.execute()
+        return [
+            HybridSearchItem(
+                resource_id=row["id"],
+                name=row["name"],
+                canonical_url=row["canonical_url"],
+                short_description=row["short_description"],
+                main_categories=row.get("main_categories") or [],
+                tags=row.get("tags") or [],
+                review_status=row.get("review_status", ""),
+                resource_type=row.get("resource_type", ""),
+                confidence_score=row.get("confidence_score"),
+                vector_score=None,
+                text_score=None,
+                hybrid_score=None,
+            )
+            for row in (response.data or [])
+        ]
 
 
 resource = CRUDResource()
