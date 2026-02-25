@@ -4,15 +4,15 @@ import { useEffect, useState } from "react";
 import { ClientToolList as ToolList } from "./client-tool-list";
 import { getTools, PAGE_SIZE } from "@/lib/supabase/tools";
 import { CommandCenter } from "@/components/ui/command-center";
-import { Tool } from "@/types/database";
+import { Tool, ToolFilters, SearchResult } from "@/types/database";
 
 export default function Home() {
   const [tools, setTools] = useState<Tool[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [offset, setOffset] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[] | null>(null);
-  const [filters, setFilters] = useState({
+  const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null);
+  const [filters, setFilters] = useState<ToolFilters>({
     resource_type: [] as string[],
     main_categories: [] as string[],
     conf_score: false,
@@ -47,6 +47,7 @@ export default function Home() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: load data on mount
     loadTools();
   }, []);
 
@@ -64,7 +65,7 @@ export default function Home() {
     setTotalCount(prev => prev - 1);
   };
 
-  const handleSearchResults = (results: any[] | null) => {
+  const handleSearchResults = (results: SearchResult[] | null) => {
     setSearchResults(results);
   };
 
@@ -91,7 +92,7 @@ export default function Home() {
       {/* SYSTEM STATUS FEEDBACK */}
       <div className="flex w-full flex-col items-center justify-center py-24 px-6 gap-8">
         <div className="font-mono text-[10px] text-text-dim uppercase tracking-[0.3em]">
-          RADAR_ACTIVE // LOADED: {tools.length}/{totalCount} // GRID_SYNC_OK
+          {`RADAR_ACTIVE // LOADED: ${tools.length}/${totalCount} // GRID_SYNC_OK`}
         </div>
         {hasMore && (
           <button

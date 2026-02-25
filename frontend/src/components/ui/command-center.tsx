@@ -5,20 +5,16 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { Tool, ToolFilters, SearchResult } from "@/types/database";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface CommandCenterProps {
-  tools: any[];
-  filters: {
-    resource_type: string[];
-    main_categories: string[];
-    conf_score: boolean;
-    needs_review: boolean;
-  };
-  onFilterChange: (filters: any) => void;
+  tools: Tool[];
+  filters: ToolFilters;
+  onFilterChange: (filters: ToolFilters) => void;
   onResourceAdded: () => void;
-  onSearchResults?: (results: any[] | null) => void;
+  onSearchResults?: (results: SearchResult[] | null) => void;
 }
 
 const RESOURCE_GROUPS = [
@@ -128,16 +124,9 @@ export function CommandCenter({ tools, filters, onFilterChange, onResourceAdded,
       setSuggestionType(null);
     }
 
-    // Omnisearch Parsing logic (already exists...)
-    const activeTypeMatch = input.match(/type:(\w+)/);
-    const activeCatMatch = input.match(/cat:([\w-]+)/);
-    
     // ... rest of filtering logic ...
 
-    // If no predicates at all, we don't automatically clear (to avoid fighting manual clicks)
-    // BUT if there WAS a predicate and now there isn't, we should reflect that.
-    
-    let nextResourceType = [...filters.resource_type];
+      let nextResourceType = [...filters.resource_type];
     let nextCategories = [...filters.main_categories];
     let changed = false;
 
@@ -173,6 +162,7 @@ export function CommandCenter({ tools, filters, onFilterChange, onResourceAdded,
     if (changed) {
       onFilterChange({ ...filters, resource_type: nextResourceType, main_categories: nextCategories });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: effect is driven by input only; filters/onFilterChange are read as current values
   }, [inputValue]);
 
   const isUrl = (str: string) => {
@@ -246,7 +236,7 @@ export function CommandCenter({ tools, filters, onFilterChange, onResourceAdded,
           }
         }
       }
-    } catch (error) {
+    } catch {
       setStatusMessage("ERROR> CONNECTION_FAILED_TO_BACKEND");
     } finally {
       setTimeout(() => setStatusMessage(null), 8000);
@@ -278,7 +268,7 @@ export function CommandCenter({ tools, filters, onFilterChange, onResourceAdded,
       } else {
         setStatusMessage(`ERROR> ${data.detail || "CHAT_FAILED"}`);
       }
-    } catch (error) {
+    } catch {
       setStatusMessage("ERROR> CONNECTION_FAILED_TO_BACKEND");
     } finally {
       setTimeout(() => setStatusMessage(null), 8000);

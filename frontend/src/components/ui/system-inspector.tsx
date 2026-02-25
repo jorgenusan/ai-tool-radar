@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, ExternalLink, Activity, Save, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, ExternalLink, Activity, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
 import { 
   Sheet, 
   SheetContent, 
@@ -22,13 +22,25 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tool } from "@/types/database";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+interface InspectorFormData {
+  name: string;
+  short_description: string;
+  long_description: string;
+  resource_type: string;
+  main_categories: string;
+  technical_level: string;
+  business_model: string;
+  needs_review: boolean;
+}
+
 interface SystemInspectorProps {
-  tool: any | null;
+  tool: Tool | null;
   onClose: () => void;
-  onUpdate?: (updatedTool: any) => void;
+  onUpdate?: (updatedTool: Tool) => void;
   onDelete?: (deletedId: string) => void;
   onNext?: () => void;
   onPrevious?: () => void;
@@ -38,7 +50,7 @@ export function SystemInspector({ tool, onClose, onUpdate, onDelete, onNext, onP
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [formData, setFormData] = useState<any>(null);
+  const [formData, setFormData] = useState<InspectorFormData | null>(null);
 
   // ... useEffect logic ...
 

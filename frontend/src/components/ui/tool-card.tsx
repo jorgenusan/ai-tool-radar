@@ -11,7 +11,7 @@ interface ToolCardProps {
   stack_detected?: string[];
   tags?: string[];
   use_cases?: string[];
-  type_specific?: Record<string, any>;
+  type_specific?: Record<string, unknown>;
   onClick?: () => void;
 }
 
@@ -35,7 +35,6 @@ const NATURE_CONFIG: Record<string, { label: string; color: string; dimColor: st
   repo: { label: "Code_Repository", color: "text-[var(--nature-build)]", dimColor: "bg-[var(--nature-build)]/5 border-[var(--nature-build)]/20" },
 };
 
-const DEFAULT_STYLE = { color: "text-text-dim", dimColor: "bg-surface border-border-main" };
 
 export function ToolCard({
   id,

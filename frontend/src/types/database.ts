@@ -20,7 +20,7 @@ export interface Tool {
   needs_review: boolean;
   review_status: "auto_published" | "pending_review" | "approved" | "rejected";
   taxonomy_version: string;
-  type_specific?: Record<string, any>;
+  type_specific?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -33,6 +33,17 @@ export interface ToolSource {
   source_title?: string;
   discovered_at: string;
   is_primary: boolean;
+}
+
+export interface ToolFilters {
+  resource_type: string[];
+  main_categories: string[];
+  conf_score: boolean;
+  needs_review: boolean;
+}
+
+export interface SearchResult {
+  resource_id: string;
 }
 
 export interface Ingestion {

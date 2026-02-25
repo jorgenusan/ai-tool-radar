@@ -8,12 +8,14 @@ export function SystemFooter() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration guard: must run client-side only
     setMounted(true);
 
-    const handleSystemReady = (e: any) => {
+    const handleSystemReady = (e: Event) => {
+      const { detail } = e as CustomEvent<{ count?: number }>;
       setIsLoaded(true);
-      if (e.detail?.count !== undefined) {
-        setRecordCount(e.detail.count);
+      if (detail?.count !== undefined) {
+        setRecordCount(detail.count);
       }
     };
 

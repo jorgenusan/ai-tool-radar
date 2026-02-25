@@ -7,6 +7,6 @@
     "lint:backend": "uv run --project backend ruff check",
     "lint:frontend": "bun run --cwd frontend lint",
     "lint": "bun run lint:backend && bun run lint:frontend",
-    "lint:fix": "uv run --project backend ruff check --fix && uv run --project backend ruff format"
+    "lint:fix": "uv run --project backend ruff check --fix && uv run --project backend ruff format && bun run --cwd frontend lint"
   }
 }

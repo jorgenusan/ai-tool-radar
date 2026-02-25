@@ -50,6 +50,7 @@ export function SystemHeader() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration guard: must run client-side only
     setMounted(true);
     checkHealth();
     const interval = setInterval(checkHealth, 60000);
