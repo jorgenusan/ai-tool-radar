@@ -23,7 +23,6 @@ from services.ingestion.dedup import (
     check_name_dedup,
     check_paper_identifier_dedup,
 )
-from services.ingestion.fetch import fetch_content
 from services.ingestion.finalize import finalize_failed, finalize_success
 from services.ingestion.persist import upsert_resource_and_source
 from utils.normalizer import canonicalize_url
@@ -64,11 +63,10 @@ async def run_ingestion(
 
     yield _emit("FETCHING", f"EXTRACTING_CONTENT_FROM_{domain.upper()}")
     try:
-        content, used_jina = await fetch_content(
-            canonical_url,
-            jina=effective_jina,
-            og_fallback=effective_og,
-        )
+        try:
+            content, used_jina = await effective_jina.fetch_markdown(canonical_url), True
+        except Exception:
+            content, used_jina = await effective_og.fetch_metadata_text(canonical_url), False
     except Exception as exc:
         logger.warning("ingestion_scrape_failed canonical_url={} error={}", canonical_url, str(exc))
         await finalize_failed(db, ingestion_row.id, error_code="scrape_failed", error_message=str(exc))
@@ -91,6 +89,13 @@ async def run_ingestion(
         return
 
     result = classification.result
+
+    if result.is_error_page:
+        logger.warning("ingestion_error_page canonical_url={}", canonical_url)
+        await finalize_failed(db, ingestion_row.id, error_code="error_page", error_message="URL resolved to an error page")
+        yield _emit("FAILED", "ERROR_PAGE")
+        return
+
     confidence = compute_confidence(result=result, content=content, used_jina=used_jina)
     logger.info(
         "confidence_computed method={} final={} det={} verbalized={}",

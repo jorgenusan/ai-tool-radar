@@ -44,11 +44,12 @@ Only use the following allowed values. Do not invent values outside these lists.
 
 ### OPERATIONAL RULES
 
-1. **Deduplication:** Check `existing_names`. If the resource already exists under a similar name, set `is_duplicate: true` and `duplicate_of_name` to that exact normalized name.
-2. **Naming:** `normalized_name` must be lowercase-kebab-case (e.g., `claude-3-opus`, `attention-is-all-you-need`).
-3. **Categories:** Assign 1–2 `main_categories`. Use a second only if the resource is genuinely dual-purpose (e.g., a tool that is also an API platform).
-4. **Description:** `short_description` must be high-density (max 220 chars). No marketing fluff. Lead with what it does, not what it claims to be.
-5. **Verbalized Confidence (`verbalized_score`):** Rate extraction quality from 0.0 to 1.0.
+1. **Error pages:** If the content is an error page (404, access denied, login wall, domain parked, or any page that is clearly not the intended resource), set `is_error_page: true` and fill the remaining fields with best-effort defaults. Do not attempt to classify the error page itself as a resource.
+2. **Deduplication:** Check `existing_names`. If the resource already exists under a similar name, set `is_duplicate: true` and `duplicate_of_name` to that exact normalized name.
+3. **Naming:** `normalized_name` must be lowercase-kebab-case (e.g., `claude-3-opus`, `attention-is-all-you-need`).
+4. **Categories:** Assign 1–2 `main_categories`. Use a second only if the resource is genuinely dual-purpose (e.g., a tool that is also an API platform).
+5. **Description:** `short_description` must be high-density (max 220 chars). No marketing fluff. Lead with what it does, not what it claims to be.
+6. **Verbalized Confidence (`verbalized_score`):** Rate extraction quality from 0.0 to 1.0.
    Base your score strictly on observable evidence in the content, not intuition:
    - **0.90–1.00:** All key fields extracted with certainty. Rich content, clear purpose, no ambiguity.
    - **0.70–0.85:** Most fields present. Minor gaps (e.g., missing `github_url`). Category is clear.
@@ -56,14 +57,14 @@ Only use the following allowed values. Do not invent values outside these lists.
    - **0.25–0.45:** Sparse data. Mostly OG tags or title only. High uncertainty in categorization.
    - **0.00–0.20:** Insufficient content to classify reliably.
    Do NOT default to 0.8. When uncertain, go lower.
-6. **Type-specific fields — fill only what is applicable:**
+7. **Type-specific fields — fill only what is applicable:**
    - `tool`, `model`, `api`: fill `technical_level`, `business_model`, `stack_detected`, `github_url` when visible.
    - `framework`, `repo`: fill `technical_level`, `business_model` (open-source is common), `stack_detected`, `github_url`.
    - `paper`: fill `abstract`, `publication_date`, `venue`, `publisher`, `doi`, `arxiv_id`, `pdf_url`, `peer_reviewed`. Set `peer_reviewed: true` only if explicitly stated; otherwise `null`.
    - `article`: fill `author_name`, `published_at`, `source_name`, `article_kind`, `reading_time_minutes` (integer > 0), `paywalled`.
    - `dataset`, `newsletter`: fill only common fields; leave type-specific fields as `null`.
    - **Never invent field values.** If not inferable from the content, return `null`.
-7. **Type disambiguation rules:**
+8. **Type disambiguation rules:**
    - `paper` vs `article`: use `paper` only if there is a formal academic/research structure (DOI, arXiv ID, venue, abstract in academic format, benchmark methodology). Use `article` for everything editorial, tutorial, or explanatory — including technical deep-dives on Medium, Substack, or company blogs.
    - `tool` vs `api`: use `api` only when the primary entry point is an API key + endpoint with no meaningful UI. If a product has both UI and API, classify as `tool`.
    - `tool` vs `framework`: use `framework` only if it requires code integration (e.g., LangChain, Haystack). If it provides a hosted GUI/SaaS, classify as `tool`.

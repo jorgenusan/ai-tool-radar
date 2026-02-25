@@ -10,8 +10,8 @@ import api.routers.resources as resources_router_module
 import providers.classifier_agent as classifier_module
 import services.chat_service as chat_service_module
 import services.ingestion.dedup as ingestion_dedup_module
-import services.ingestion.fetch as ingestion_fetch_module
 import services.ingestion.persist as ingestion_persist_module
+import services.ingestion_service as ingestion_service_module
 from config import Settings
 from domain.confidence import compute_confidence
 from exceptions import NotFoundError, ProviderError
@@ -218,19 +218,50 @@ async def test_upsert_type_specific_metadata_routes_article_to_article_crud(monk
 
 
 @pytest.mark.asyncio
-async def test_fetch_content_rejects_github_repository_404_page() -> None:
-    """GitHub repo URLs that return the GitHub 404 page should be rejected."""
-    jina = MagicMock()
-    jina.fetch_markdown = AsyncMock(return_value="Page not found · GitHub")
-    og_fallback = MagicMock()
-    og_fallback.fetch_metadata_text = AsyncMock(side_effect=ProviderError("fallback failed"))
+async def test_ingestion_fails_when_classifier_returns_error_page(monkeypatch) -> None:
+    """When the LLM signals is_error_page=True, ingestion should emit FAILED/ERROR_PAGE."""
+    from models.ingestion import IngestionCreate, IngestRequest
 
-    with pytest.raises(ProviderError, match="GitHub repository URL returned a 404 page"):
-        await ingestion_fetch_module.fetch_content(
-            "https://github.com/google/gemini-cli",
-            jina=jina,
-            og_fallback=og_fallback,
+    monkeypatch.setattr(ingestion_service_module.ingestion_crud, "create", AsyncMock(return_value=MagicMock(id=UUID("00000000-0000-0000-0000-000000000099"))))
+    monkeypatch.setattr(ingestion_service_module, "check_canonical_dedup", AsyncMock(return_value=None))
+    jina_mock = MagicMock()
+    jina_mock.fetch_markdown = AsyncMock(return_value="Page not found")
+    monkeypatch.setattr(ingestion_service_module.resource_crud, "get_normalized_names", AsyncMock(return_value=[]))
+
+    error_page_result = ClassificationResult(
+        name="404",
+        normalized_name="404",
+        resource_type="tool",
+        main_categories=["automation"],
+        subcategories=[],
+        short_description="Not found",
+        is_error_page=True,
+    )
+    from models.classification import ClassificationProviderResult
+
+    monkeypatch.setattr(
+        ingestion_service_module,
+        "classify_resource",
+        AsyncMock(return_value=ClassificationProviderResult(result=error_page_result, model_name="test")),
+    )
+    finalize_mock = AsyncMock()
+    monkeypatch.setattr(ingestion_service_module, "finalize_failed", finalize_mock)
+
+    events = [
+        event
+        async for event in ingestion_service_module.run_ingestion(
+            object(),
+            request=IngestRequest(url="https://github.com/notexist/repo"),
+            settings=Settings(jina_api_key="test-jina-key"),
+            jina_provider=jina_mock,
+            og_fallback_provider=MagicMock(),
         )
+    ]
+
+    assert any("ERROR_PAGE" in e for e in events)
+    finalize_mock.assert_awaited_once()
+    _, kwargs = finalize_mock.call_args
+    assert kwargs["error_code"] == "error_page"
 
 
 @pytest.mark.asyncio

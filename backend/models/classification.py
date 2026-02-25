@@ -43,6 +43,7 @@ class ClassificationResult(BaseModel):
     verbalized_score: float | None = None
     is_duplicate: bool = False
     duplicate_of_name: str | None = None
+    is_error_page: bool = False
 
 
 class ClassificationProviderResult(BaseModel):
