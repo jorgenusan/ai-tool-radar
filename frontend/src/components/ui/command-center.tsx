@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface CommandCenterProps {
+  tools: any[];
   filters: {
     resource_type: string[];
     main_categories: string[];
@@ -59,11 +60,33 @@ const ALL_CATEGORIES = [
 
 const ALL_TYPES = ["tool", "model", "api", "framework", "paper", "article", "docs", "repo"];
 
-export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSearchResults }: CommandCenterProps) {
+export function CommandCenter({ tools, filters, onFilterChange, onResourceAdded, onSearchResults }: CommandCenterProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  // Calculate dynamic counts
+  const counts = useMemo(() => {
+    const resourceCounts: Record<string, number> = {};
+    const categoryCounts: Record<string, number> = {};
+
+    tools.forEach(t => {
+      // Type count
+      resourceCounts[t.resource_type] = (resourceCounts[t.resource_type] || 0) + 1;
+      
+      // Category counts
+      t.main_categories?.forEach((cat: string) => {
+        categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+      });
+    });
+
+    return { resource: resourceCounts, category: categoryCounts };
+  }, [tools]);
+
+  const getGroupCount = (types: string[]) => {
+    return types.reduce((acc, type) => acc + (counts.resource[type] || 0), 0);
+  };
   
   // Suggestion State
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -397,37 +420,42 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
       )}
 
       {/* PARAMETER RAIL */}
-      <div className="flex w-full items-center gap-2">
-        <span className="shrink-0 font-mono text-[10px] text-text-dim mr-1">SCAN_MODE &gt;</span>
+      <div className="flex w-full items-center gap-1.5 overflow-x-auto scrollbar-none pb-2">
+        <span className="shrink-0 font-mono text-[10px] text-text-dim mr-1 whitespace-nowrap">SCAN_MODE &gt;</span>
         
         {/* ALL_RESOURCES BUTTON */}
         <button 
           onClick={() => onFilterChange({ ...filters, resource_type: [] })}
           className={cn(
-            "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase",
+            "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase flex items-center gap-2 whitespace-nowrap",
             filters.resource_type.length === 0 
               ? "border-accent bg-accent-dim text-accent" 
               : "border-transparent text-text-dim hover:text-white hover:border-white/20 hover:bg-white/5"
           )}
         >
-          [ ALL_RESOURCES ]
+          <span>ALL_RESOURCES</span>
+          <span className="opacity-50 font-bold">[{tools.length}]</span>
         </button>
 
         {/* DYNAMIC RESOURCE GROUP BUTTONS */}
-        {RESOURCE_GROUPS.map((group) => (
-          <button 
-            key={group.id}
-            onClick={() => toggleResourceGroup(group.types)}
-            className={cn(
-              "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase",
-              group.types.every(t => filters.resource_type.includes(t))
-                ? group.active
-                : `border-transparent text-text-dim ${group.hover}`
-            )}
-          >
-            [ {group.label} ]
-          </button>
-        ))}
+        {RESOURCE_GROUPS.map((group) => {
+          const count = getGroupCount(group.types);
+          return (
+            <button 
+              key={group.id}
+              onClick={() => toggleResourceGroup(group.types)}
+              className={cn(
+                "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase flex items-center gap-2 whitespace-nowrap",
+                group.types.every(t => filters.resource_type.includes(t))
+                  ? group.active
+                  : `border-transparent text-text-dim ${group.hover}`
+              )}
+            >
+              <span>{group.label}</span>
+              <span className="opacity-50">[{count}]</span>
+            </button>
+          );
+        })}
 
         <div className="mx-2 h-5 w-[1px] shrink-0 bg-border-subtle" />
 
@@ -435,13 +463,13 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
         <button 
           onClick={() => setIsExpanded(!isExpanded)}
           className={cn(
-            "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase flex items-center gap-2",
+            "h-7 px-3 font-mono text-[10px] transition-all duration-200 border uppercase flex items-center gap-2 whitespace-nowrap",
             isExpanded 
               ? "border-accent bg-accent-dim text-accent" 
               : "border-transparent text-text-dim hover:text-white hover:border-white/20 hover:bg-white/5"
           )}
         >
-          [ PARAMETERS_EXTENDED ]
+          PARAMETERS_EXTENDED
           <ChevronDown className={cn("h-3 w-3 transition-transform duration-300", isExpanded && "rotate-180")} />
         </button>
       </div>
@@ -466,7 +494,9 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
                     checked={filters.resource_type.includes(type.id)} 
                     onCheckedChange={() => toggleResourceType(type.id)} 
                   />
-                  <label htmlFor={type.id} className="cursor-pointer hover:text-foreground uppercase">{type.label}</label>
+                  <label htmlFor={type.id} className="cursor-pointer hover:text-foreground uppercase">
+                    {type.label} ({counts.resource[type.id] || 0})
+                  </label>
                 </div>
               ))}
             </div>
@@ -482,7 +512,9 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
                     checked={filters.main_categories.includes(cat)}
                     onCheckedChange={() => toggleCategory(cat)}
                   />
-                  <label htmlFor={cat} className="cursor-pointer hover:text-foreground uppercase">{cat.replace('-', '_')}</label>
+                  <label htmlFor={cat} className="cursor-pointer hover:text-foreground uppercase">
+                    {cat.replace('-', '_')} ({counts.category[cat] || 0})
+                  </label>
                 </div>
               ))}
             </div>

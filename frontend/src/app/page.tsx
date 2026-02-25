@@ -73,6 +73,7 @@ export default function Home() {
   return (
     <div className="container mx-auto max-width-[1400px]">
       <CommandCenter
+        tools={tools}
         filters={filters}
         onFilterChange={setFilters}
         onResourceAdded={loadTools}
