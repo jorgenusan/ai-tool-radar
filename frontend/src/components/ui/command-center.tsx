@@ -57,19 +57,59 @@ const ALL_CATEGORIES = [
   "fine-tuning", "embeddings-vector-search", "evaluation-observability", "research"
 ];
 
+const ALL_TYPES = ["tool", "model", "api", "framework", "paper", "article", "docs", "repo"];
+
 export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSearchResults }: CommandCenterProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  
+  // Suggestion State
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestionIndex, setSuggestionIndex] = useState(0);
+  const [suggestionType, setSuggestionType] = useState<'type' | 'cat' | null>(null);
 
-  // Omnisearch Parsing Logic
+  // Omnisearch & Suggestion Logic
   useEffect(() => {
     const input = inputValue.toLowerCase();
     
-    // Extract predicates
-    const typeMatch = input.match(/type:(\w+)/);
-    const catMatch = input.match(/cat:([\w-]+)/);
+    // Suggestion logic
+    const catMatch = input.match(/cat:([\w-]*)$/);
+    const typeMatch = input.match(/type:([\w-]*)$/);
+
+    if (catMatch) {
+      const query = catMatch[1];
+      const filtered = ALL_CATEGORIES.filter(c => c.startsWith(query));
+      // Only show if not an exact single match (already complete)
+      if (filtered.length === 1 && filtered[0] === query) {
+        setSuggestions([]);
+      } else {
+        setSuggestions(filtered);
+        setSuggestionType('cat');
+        setSuggestionIndex(0);
+      }
+    } else if (typeMatch) {
+      const query = typeMatch[1];
+      const filtered = ALL_TYPES.filter(t => t.startsWith(query));
+      // Only show if not an exact single match (already complete)
+      if (filtered.length === 1 && filtered[0] === query) {
+        setSuggestions([]);
+      } else {
+        setSuggestions(filtered);
+        setSuggestionType('type');
+        setSuggestionIndex(0);
+      }
+    } else {
+      setSuggestions([]);
+      setSuggestionType(null);
+    }
+
+    // Omnisearch Parsing logic (already exists...)
+    const activeTypeMatch = input.match(/type:(\w+)/);
+    const activeCatMatch = input.match(/cat:([\w-]+)/);
+    
+    // ... rest of filtering logic ...
 
     // If no predicates at all, we don't automatically clear (to avoid fighting manual clicks)
     // BUT if there WAS a predicate and now there isn't, we should reflect that.
@@ -223,9 +263,30 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !isLoading) {
+    if (suggestions.length > 0) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSuggestionIndex(prev => (prev + 1) % suggestions.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSuggestionIndex(prev => (prev - 1 + suggestions.length) % suggestions.length);
+      } else if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        applySuggestion(suggestions[suggestionIndex]);
+      } else if (e.key === "Escape") {
+        setSuggestions([]);
+      }
+    } else if (e.key === "Enter" && !isLoading) {
       handleCommand();
     }
+  };
+
+  const applySuggestion = (suggestion: string) => {
+    if (!suggestionType) return;
+    const prefix = `${suggestionType}:`;
+    const regex = new RegExp(`${prefix}[\\w-]*$`);
+    setInputValue(prev => prev.replace(regex, `${prefix}${suggestion} `)); // Added trailing space
+    setSuggestions([]);
   };
 
   const toggleCategory = (cat: string) => {
@@ -303,6 +364,29 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
           (inputValue.includes("type:") || inputValue.includes("cat:")) ? "bg-cyan-400 shadow-[0_0_10px_#22d3ee]" : "bg-accent/40",
           (isLoading || inputValue.length > 0) ? "animate-[scan_3s_linear_infinite] scale-x-100" : "scale-x-0 group-focus-within:scale-x-100"
         )} />
+
+        {/* SUGGESTIONS OVERLAY */}
+        {suggestions.length > 0 && (
+          <div className="absolute left-0 top-full z-50 mt-1 w-full border border-border-main bg-surface-alt shadow-2xl animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="flex flex-col">
+              {suggestions.map((s, i) => (
+                <button
+                  key={s}
+                  onClick={() => applySuggestion(s)}
+                  onMouseEnter={() => setSuggestionIndex(i)}
+                  className={cn(
+                    "flex items-center gap-3 px-4 py-2 text-left font-mono text-[10px] uppercase transition-colors border-l-2",
+                    i === suggestionIndex 
+                      ? "bg-accent/10 border-accent text-accent" 
+                      : "bg-transparent border-transparent text-text-dim hover:text-white"
+                  )}
+                >
+                  <span>&gt;</span> {s.replace('-', '_')}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* STATUS FEEDBACK MESSAGE */}

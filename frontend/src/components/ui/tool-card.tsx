@@ -128,46 +128,46 @@ export function ToolCard({
       <div className="flex-1" />
 
       {/* SPECS — Standardized height section */}
-      <div className="mt-4 flex min-h-[110px] flex-col justify-end border-t border-border-main pt-3">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1.5">
-            <span className="font-mono text-[8px] uppercase tracking-widest text-text-dim">Specs</span>
-            <div className="flex flex-wrap gap-1.5">
+      <div className="mt-6 flex min-h-[120px] flex-col justify-end border-t border-border-main pt-4">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
+            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent/50 font-bold">System_Specs</span>
+            <div className="flex flex-wrap gap-2">
               {/* Dynamic context badge (e.g. Citations for papers) */}
               {resource_type === 'paper' && type_specific?.citations && (
-                <span className="mono-tag border border-border-main bg-white/10 px-2 py-0.5 text-[9px] uppercase text-white">
+                <span className="mono-tag border border-white/20 bg-white/5 px-2.5 py-1 text-[10px] uppercase text-white shadow-sm">
                   CITATIONS: {type_specific.citations}
                 </span>
               )}
               
               {technical_level && (
-                <span className="mono-tag border border-border-main bg-surface-alt px-2 py-0.5 text-[9px] uppercase text-foreground">
+                <span className="mono-tag border border-border-main bg-surface-alt px-2.5 py-1 text-[10px] uppercase text-text-dim shadow-sm">
                   {technical_level}
                 </span>
               )}
               {business_model && (
-                <span className="mono-tag border border-border-main bg-surface-alt px-2 py-0.5 text-[9px] uppercase text-foreground">
+                <span className="mono-tag border border-border-main bg-surface-alt px-2.5 py-1 text-[10px] uppercase text-text-dim shadow-sm">
                   {business_model}
                 </span>
               )}
               
               {!technical_level && !business_model && !type_specific?.citations && (
-                <span className="font-mono text-[9px] italic uppercase text-text-dim/50">DATA_PENDING</span>
+                <span className="font-mono text-[10px] italic uppercase text-text-dim/40 tracking-wider">DATA_PENDING_ANALYSIS</span>
               )}
             </div>
           </div>
 
           {/* Tags - Differentiated (No border, lighter weight) */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex min-h-[22px] flex-wrap gap-x-2 gap-y-1">
+          <div className="flex flex-col gap-2">
+            <div className="flex min-h-[24px] flex-wrap gap-x-3 gap-y-1.5">
               {visibleTags.length > 0 ? (
                 visibleTags.map((tag) => (
-                  <span key={tag} className="font-mono text-[9px] text-text-dim transition-colors hover:text-accent cursor-default">
+                  <span key={tag} className="font-mono text-[10px] text-text-dim transition-colors hover:text-accent cursor-default opacity-80">
                     #{tag.toUpperCase()}
                   </span>
                 ))
               ) : (
-                <span className="font-mono text-[9px] uppercase text-text-dim/30">No_Tags</span>
+                <span className="font-mono text-[9px] uppercase text-text-dim/20">No_Tags_Found</span>
               )}
             </div>
           </div>
