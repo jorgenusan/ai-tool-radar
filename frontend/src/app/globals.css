@@ -17,6 +17,12 @@
   --border-hover: #2A2A2A;
   --border-active: #FF5D22;
 
+  /* Nature Colors (The "What") - Muted Technical Palette */
+  --nature-action: #FF5D22;
+  --nature-science: #3B82F6;
+  --nature-knowledge: #A78BFA;
+  --nature-build: #10B981;
+
   /* shadcn variables mapping */
   --primary: var(--accent);
   --primary-foreground: #000000;

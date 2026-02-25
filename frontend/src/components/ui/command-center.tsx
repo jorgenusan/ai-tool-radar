@@ -25,29 +25,29 @@ const RESOURCE_GROUPS = [
     id: "tools", 
     label: "TOOLS", 
     types: ["tool", "model", "api"],
-    active: "border-[#ff5d22] bg-[#ff5d22]/10 text-[#ff5d22]", 
-    hover: "hover:border-[#ff5d22]/60 hover:text-[#ff5d22] hover:bg-[#ff5d22]/5" 
+    active: "border-[var(--nature-action)] bg-[var(--nature-action)]/10 text-[var(--nature-action)]", 
+    hover: "hover:border-[var(--nature-action)]/60 hover:text-[var(--nature-action)] hover:bg-[var(--nature-action)]/5" 
   },
   { 
     id: "research", 
     label: "RESEARCH", 
     types: ["paper", "dataset"],
-    active: "border-[#00d4ff] bg-[#00d4ff]/10 text-[#00d4ff]", 
-    hover: "hover:border-[#00d4ff]/60 hover:text-[#00d4ff] hover:bg-[#00d4ff]/5" 
+    active: "border-[var(--nature-science)] bg-[var(--nature-science)]/10 text-[var(--nature-science)]", 
+    hover: "hover:border-[var(--nature-science)]/60 hover:text-[var(--nature-science)] hover:bg-[var(--nature-science)]/5" 
   },
   { 
     id: "knowledge", 
     label: "KNOWLEDGE", 
     types: ["article", "newsletter"],
-    active: "border-[#a78bfa] bg-[#a78bfa]/10 text-[#a78bfa]", 
-    hover: "hover:border-[#a78bfa]/60 hover:text-[#a78bfa] hover:bg-[#a78bfa]/5" 
+    active: "border-[var(--nature-knowledge)] bg-[var(--nature-knowledge)]/10 text-[var(--nature-knowledge)]", 
+    hover: "hover:border-[var(--nature-knowledge)]/60 hover:text-[var(--nature-knowledge)] hover:bg-[var(--nature-knowledge)]/5" 
   },
   { 
     id: "build", 
     label: "BUILD", 
     types: ["framework", "repo", "docs"],
-    active: "border-[#4ade80] bg-[#4ade80]/10 text-[#4ade80]", 
-    hover: "hover:border-[#4ade80]/60 hover:text-[#4ade80] hover:bg-[#4ade80]/5" 
+    active: "border-[var(--nature-build)] bg-[var(--nature-build)]/10 text-[var(--nature-build)]", 
+    hover: "hover:border-[var(--nature-build)]/60 hover:text-[var(--nature-build)] hover:bg-[var(--nature-build)]/5" 
   },
 ];
 
