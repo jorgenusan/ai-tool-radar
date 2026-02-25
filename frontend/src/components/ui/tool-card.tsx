@@ -92,8 +92,7 @@ export function ToolCard({
             );
           })}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-text-dim">
-          <span className="h-1 w-1 rounded-full bg-accent/40" />
+        <div className="flex shrink-0 items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-text-dim">
           <span className="opacity-70">ID_</span>
           <span className="font-bold text-foreground/60">{id.slice(0, 8).toUpperCase()}</span>
         </div>

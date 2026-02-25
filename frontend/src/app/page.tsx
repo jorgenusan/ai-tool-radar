@@ -83,7 +83,7 @@ export default function Home() {
       <ToolList tools={displayedTools} filters={filters} onUpdate={handleToolUpdate} />
 
       {/* SYSTEM STATUS FEEDBACK */}
-      <div className="flex w-full flex-col items-center justify-center border-t border-border-main py-12 px-6 gap-6">
+      <div className="flex w-full flex-col items-center justify-center py-24 px-6 gap-8">
         <div className="font-mono text-[10px] text-text-dim uppercase tracking-[0.3em]">
           RADAR_ACTIVE // LOADED: {tools.length}/{totalCount} // GRID_SYNC_OK
         </div>
