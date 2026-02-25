@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -62,6 +62,55 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  // Omnisearch Parsing Logic
+  useEffect(() => {
+    const input = inputValue.toLowerCase();
+    
+    // Extract predicates
+    const typeMatch = input.match(/type:(\w+)/);
+    const catMatch = input.match(/cat:([\w-]+)/);
+
+    // If no predicates at all, we don't automatically clear (to avoid fighting manual clicks)
+    // BUT if there WAS a predicate and now there isn't, we should reflect that.
+    
+    let nextResourceType = [...filters.resource_type];
+    let nextCategories = [...filters.main_categories];
+    let changed = false;
+
+    // Handle Type Predicate
+    if (typeMatch) {
+      const typeMap: Record<string, string> = {
+        'tool': 'tool', 'model': 'model', 'api': 'api', 'paper': 'paper', 
+        'dataset': 'dataset', 'article': 'article', 'docs': 'docs', 'repo': 'repo'
+      };
+      const targetType = typeMap[typeMatch[1]];
+      if (targetType && (filters.resource_type.length !== 1 || filters.resource_type[0] !== targetType)) {
+        nextResourceType = [targetType];
+        changed = true;
+      }
+    } else if (inputValue.includes("type:") === false && filters.resource_type.length > 0 && inputValue.length > 0) {
+      // If user is typing but NO type: is found, we don't clear (might be manual)
+    }
+
+    // Handle Category Predicate
+    if (catMatch) {
+      const targetCat = catMatch[1];
+      if (ALL_CATEGORIES.includes(targetCat) && (filters.main_categories.length !== 1 || filters.main_categories[0] !== targetCat)) {
+        nextCategories = [targetCat];
+        changed = true;
+      }
+    }
+
+    // Special Case: Reset if input becomes empty and had predicates
+    if (inputValue === "" && (filters.resource_type.length > 0 || filters.main_categories.length > 0)) {
+       onFilterChange({ ...filters, resource_type: [], main_categories: [] });
+    }
+
+    if (changed) {
+      onFilterChange({ ...filters, resource_type: nextResourceType, main_categories: nextCategories });
+    }
+  }, [inputValue]);
 
   const isUrl = (str: string) => {
     const pattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([\/\w .-]*)*\/?$/;
@@ -250,7 +299,8 @@ export function CommandCenter({ filters, onFilterChange, onResourceAdded, onSear
         
         {/* SCAN LINE ANIMATION (FOCUSED OR LOADING) */}
         <div className={cn(
-          "pointer-events-none absolute top-0 left-0 h-[1px] w-full bg-accent/40 transition-transform duration-500",
+          "pointer-events-none absolute top-0 left-0 h-[1px] w-full transition-all duration-500",
+          (inputValue.includes("type:") || inputValue.includes("cat:")) ? "bg-cyan-400 shadow-[0_0_10px_#22d3ee]" : "bg-accent/40",
           (isLoading || inputValue.length > 0) ? "animate-[scan_3s_linear_infinite] scale-x-100" : "scale-x-0 group-focus-within:scale-x-100"
         )} />
       </div>
