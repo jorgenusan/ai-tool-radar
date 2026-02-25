@@ -6,8 +6,8 @@ from loguru import logger
 from supabase import AsyncClient
 
 from crud.ingestion import ingestion as ingestion_crud
-from crud.resource_paper import resource_paper as resource_paper_crud
 from crud.resource import resource as resource_crud
+from crud.resource_paper import resource_paper as resource_paper_crud
 from crud.resource_source import resource_source as resource_source_crud
 from models.classification import ClassificationProviderResult, ClassificationResult
 from models.ingestion import IngestionStatusUpdate, IngestResponse

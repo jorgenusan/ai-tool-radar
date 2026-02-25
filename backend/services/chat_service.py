@@ -7,7 +7,13 @@ from supabase import AsyncClient
 from config import Settings
 from crud.resource import resource as crud_resource
 from exceptions import ProviderError
-from models.chat import ChatRequest, ChatResponse, HybridSearchFilters, HybridSearchResult, QueryIntent
+from models.chat import (
+    ChatRequest,
+    ChatResponse,
+    HybridSearchFilters,
+    HybridSearchResult,
+    QueryIntent,
+)
 from providers.chat_agent import ChatAgentProvider
 from providers.embeddings import EmbeddingsProvider
 from providers.query_planner import QueryPlannerProvider

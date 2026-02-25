@@ -5,9 +5,9 @@ from uuid import UUID
 from supabase import AsyncClient
 
 from config import Settings
+from crud.resource import resource as resource_crud
 from crud.resource_article import resource_article as resource_article_crud
 from crud.resource_paper import resource_paper as resource_paper_crud
-from crud.resource import resource as resource_crud
 from crud.resource_source import resource_source as resource_source_crud
 from domain.confidence import ConfidenceResult
 from models.classification import ClassificationProviderResult, ClassificationResult

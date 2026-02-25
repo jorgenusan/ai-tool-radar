@@ -6,18 +6,17 @@ from uuid import UUID
 
 import pytest
 
-import providers.classifier_agent as classifier_module
 import api.routers.resources as resources_router_module
+import providers.classifier_agent as classifier_module
+import services.chat_service as chat_service_module
 import services.ingestion.dedup as ingestion_dedup_module
 import services.ingestion.fetch as ingestion_fetch_module
 import services.ingestion.persist as ingestion_persist_module
-import services.chat_service as chat_service_module
 from config import Settings
 from domain.confidence import compute_confidence
 from exceptions import NotFoundError, ProviderError
 from models.chat import ChatRequest, HybridSearchFilters, HybridSearchItem, QueryIntent, QueryPlan
 from models.classification import ClassificationProviderResult, ClassificationResult
-from models.resource_article import ResourceArticle
 from models.resource import Resource
 from providers.chat_agent import ChatAgentProvider
 from providers.classifier_agent import ClassifierAgentProvider

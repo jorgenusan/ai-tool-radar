@@ -4,7 +4,11 @@ from fastapi import APIRouter, Depends
 
 from config import Settings, get_settings
 from db.client import get_db
-from dependencies import get_chat_agent_provider, get_embeddings_provider, get_query_planner_provider
+from dependencies import (
+    get_chat_agent_provider,
+    get_embeddings_provider,
+    get_query_planner_provider,
+)
 from models.chat import ChatRequest, ChatResponse
 from providers.chat_agent import ChatAgentProvider
 from providers.embeddings import EmbeddingsProvider
